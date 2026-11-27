@@ -12,6 +12,7 @@ import {
   DoctorDashboardRoute,
   HomeRoute,
   LoginRoute,
+  NewCaseRoute,
   PatientProfileRoute,
 } from './RoutePages';
 import { WorkspaceLayoutRoute } from './WorkspaceLayoutRoute';
@@ -72,6 +73,10 @@ export const routesConfig: IRoute[] = [
       {
         path: ROUTES.doctor.patientTab,
         element: <PatientProfileRoute />,
+      },
+      {
+        path: ROUTES.doctor.newCase,
+        element: <NewCaseRoute />,
       },
       {
         path: ROUTES.doctor.caseReview,

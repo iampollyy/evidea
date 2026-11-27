@@ -9,4 +9,5 @@ export const PAGE_TITLES = {
   patients: 'Patients',
   patientProfile: 'Patient profile',
   caseReview: 'Review clinical data',
+  newCase: 'New clinical case',
 } as const;
