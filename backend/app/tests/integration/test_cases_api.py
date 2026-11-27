@@ -129,6 +129,9 @@ def test_minimal_case_and_case_list(
     listing = api.get(url).json()
     assert [c["id"] for c in listing["items"]] == [second["id"], first["id"]]
     assert listing["items"][0]["chiefComplaint"] == "Exercise intolerance"
+    assert listing["items"][0]["labReportCount"] == 0
+    assert listing["items"][0]["latestRunStatus"] is None
+    assert listing["items"][0]["updatedAt"] == second["updatedAt"]
     assert listing["meta"]["totalItems"] == 2
 
     patient = api.get(f"/api/v1/patients/{patient_id}").json()
@@ -164,6 +167,49 @@ def test_latest_prediction_is_shown_from_the_database_view(
     assert latest["topScore"] == 0.62
     summary = api.get(f"/api/v1/patients/{patient_id}/cases").json()["items"][0]
     assert summary["latestPrediction"]["topDiseaseName"] == "Pompe disease"
+    assert summary["latestRunStatus"] == "completed"
+
+
+def test_new_case_attaches_every_existing_patient_lab_report(
+    api: TestClient, clinician: Doctor, lab_catalog: Catalog
+) -> None:
+    patient_id = create_patient(api)
+    url = f"/api/v1/patients/{patient_id}/cases"
+    first = api.post(url, json=full_case(lab_catalog)).json()
+    older_report_id = first["labReports"][0]["id"]
+
+    second = api.post(url, json={"anamnesis": {"chiefComplaint": "Worsening muscle weakness"}})
+
+    assert second.status_code == 201, second.text
+    assert [r["id"] for r in second.json()["labReports"]] == [older_report_id]
+    summary = api.get(url).json()["items"][0]
+    assert summary["labReportCount"] == 1
+
+
+def test_patient_lab_reports_are_listed_newest_first(
+    api: TestClient, clinician: Doctor, lab_catalog: Catalog
+) -> None:
+    patient_id = create_patient(api)
+    url = f"/api/v1/patients/{patient_id}/cases"
+    older = (datetime.now(UTC) - timedelta(days=180)).isoformat()
+    body = full_case(lab_catalog)
+    body["labReports"].append(
+        {
+            "panelId": str(lab_catalog.muscle_panel),
+            "collectedAt": older,
+            "results": [{"analyteId": str(lab_catalog.ck), "value": 410}],
+        }
+    )
+    api.post(url, json=body)
+
+    response = api.get(f"/api/v1/patients/{patient_id}/lab-reports")
+
+    assert response.status_code == 200
+    reports = response.json()["items"]
+    assert [r["results"][0]["value"] for r in reports if len(r["results"]) == 1] == [410]
+    assert reports[0]["collectedAt"] > reports[1]["collectedAt"]
+    assert reports[0]["panel"]["code"] == "MUSCLE"
+    assert api.get(f"/api/v1/patients/{uuid4()}/lab-reports").status_code == 404
 
 
 def test_replace_anamnesis(api: TestClient, clinician: Doctor) -> None:

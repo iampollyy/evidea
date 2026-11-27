@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -18,6 +18,7 @@ from evidea.core.schemas import ApiModel, InputModel
 from evidea.modules.catalog.schemas import AnalyteRef, PanelRef
 from evidea.modules.doctors.schemas import DoctorRef
 
+RunStatus = Literal["pending", "processing", "completed", "failed", "unsupported"]
 ChiefComplaint = Annotated[
     str, Field(min_length=10, max_length=2000, description="At least 10 characters (DQ-20).")
 ]
@@ -137,6 +138,10 @@ class LabReportOut(ApiModel):
     results: list[LabResultOut]
 
 
+class LabReportList(ApiModel):
+    items: list[LabReportOut]
+
+
 class CaseCreate(InputModel):
     anamnesis: AnamnesisCreate
     vital_signs: VitalSignsCreate | None = None
@@ -154,8 +159,11 @@ class CaseSummary(ApiModel):
     id: UUID
     patient_id: UUID
     created_at: datetime
+    updated_at: datetime
     created_by: DoctorRef
     chief_complaint: str
+    lab_report_count: int
+    latest_run_status: RunStatus | None
     latest_prediction: LatestPrediction | None
 
 

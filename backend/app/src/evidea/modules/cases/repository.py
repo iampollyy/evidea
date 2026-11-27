@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import DateTime, Numeric, Text, Uuid, column, func, select, table
+from sqlalchemy import DateTime, Numeric, String, Text, Uuid, column, func, select, table
 from sqlalchemy.orm import Session
 
 from evidea.modules.cases.models import (
@@ -28,6 +28,14 @@ v_case_latest_prediction = table(
     column("top_score", Numeric),
 )
 
+prediction_runs = table(
+    "prediction_runs",
+    column("prediction_run_id", Uuid),
+    column("case_id", Uuid),
+    column("status", String),
+    column("created_at", DateTime(timezone=True)),
+)
+
 
 @dataclass(frozen=True)
 class LatestPredictionRow:
@@ -42,6 +50,8 @@ class CaseSummaryRow:
     case: Case
     author: Doctor
     chief_complaint: str
+    lab_report_count: int
+    latest_run_status: str | None
 
 
 @dataclass(frozen=True)
@@ -94,6 +104,20 @@ class CaseRepository:
         ).all()
         return [(r[0], r[1]) for r in rows]
 
+    def patient_lab_reports(self, patient_id: UUID) -> list[tuple[LabReport, LabPanel]]:
+        rows = self.session.execute(
+            select(LabReport, LabPanel)
+            .join(LabPanel, LabPanel.id == LabReport.panel_id)
+            .where(LabReport.patient_id == patient_id)
+            .order_by(LabReport.collected_at.desc(), LabReport.id)
+        ).all()
+        return [(r[0], r[1]) for r in rows]
+
+    def patient_lab_report_ids(self, patient_id: UUID) -> list[UUID]:
+        return list(
+            self.session.scalars(select(LabReport.id).where(LabReport.patient_id == patient_id))
+        )
+
     def lab_results(self, report_ids: Sequence[UUID]) -> list[tuple[LabResultItem, LabAnalyte]]:
         if not report_ids:
             return []
@@ -125,8 +149,28 @@ class CaseRepository:
     def list_for_patient(
         self, patient_id: UUID, *, page: int, page_size: int
     ) -> tuple[list[CaseSummaryRow], int]:
+        lab_report_count = (
+            select(func.count())
+            .select_from(CaseLabReport)
+            .where(CaseLabReport.case_id == Case.id)
+            .scalar_subquery()
+        )
+        runs = prediction_runs.c
+        latest_run_status = (
+            select(runs.status)
+            .where(runs.case_id == Case.id)
+            .order_by(runs.created_at.desc(), runs.prediction_run_id)
+            .limit(1)
+            .scalar_subquery()
+        )
         rows = self.session.execute(
-            select(Case, Doctor, CaseAnamnesis.chief_complaint)
+            select(
+                Case,
+                Doctor,
+                CaseAnamnesis.chief_complaint,
+                lab_report_count,
+                latest_run_status,
+            )
             .join(Doctor, Doctor.id == Case.created_by)
             .join(CaseAnamnesis, CaseAnamnesis.case_id == Case.id)
             .where(Case.patient_id == patient_id)
@@ -137,7 +181,7 @@ class CaseRepository:
         total = self.session.scalar(
             select(func.count(Case.id)).where(Case.patient_id == patient_id)
         )
-        return [CaseSummaryRow(r[0], r[1], r[2]) for r in rows], int(total or 0)
+        return [CaseSummaryRow(r[0], r[1], r[2], int(r[3]), r[4]) for r in rows], int(total or 0)
 
     def add_case(
         self,
@@ -145,6 +189,7 @@ class CaseRepository:
         anamnesis: CaseAnamnesis,
         vital_signs: VitalSigns | None,
         lab_reports: list[NewLabReport],
+        existing_report_ids: Sequence[UUID] = (),
     ) -> None:
         self.session.add(case)
         self.session.flush()
@@ -167,4 +212,8 @@ class CaseRepository:
                 CaseLabReport(report_id=new.report.id, case_id=case.id, patient_id=case.patient_id)
             )
             self.session.add_all(new.items)
+        for report_id in existing_report_ids:
+            self.session.add(
+                CaseLabReport(report_id=report_id, case_id=case.id, patient_id=case.patient_id)
+            )
         self.session.flush()
