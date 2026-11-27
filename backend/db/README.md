@@ -97,6 +97,14 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/demo_seed.sql
 
 The stub model is deterministic and labelled as a demo; its scores are not medical predictions.
 
+`seeds/demo_lab_history.sql` stands in for the laboratory information system. For every active patient who has no lab reports yet it adds three visits (180, 60 and 7 days ago) with a muscle enzyme panel and a CBC, so the lab tab shows a trend. Run it after `demo_seed.sql` and after creating patients; it is safe to run again and skips patients who already have reports:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/demo_lab_history.sql
+```
+
+A new clinical case links every lab report the patient has at that moment, and the prediction snapshot keeps each value with its collection date.
+
 Accounts are created with the backend CLI (from `backend/app`, with `DATABASE_APP_URL` and `JWT_SECRET` set). The password is read from `EVIDEA_USER_PASSWORD` or asked interactively, checked against the password policy and stored as an Argon2id hash. Use it to create the first admin in any environment:
 
 ```bash
