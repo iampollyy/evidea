@@ -10,4 +10,5 @@ export const PAGE_TITLES = {
   patientProfile: 'Patient profile',
   caseReview: 'Review clinical data',
   newCase: 'New clinical case',
+  predictionRun: 'Diagnostic analysis',
 } as const;

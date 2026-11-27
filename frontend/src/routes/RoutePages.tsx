@@ -8,6 +8,7 @@ import { HomePage } from '@/pages/HomePage/HomePage';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { NewCasePage } from '@/pages/NewCasePage/NewCasePage';
 import { PatientProfilePage } from '@/pages/PatientProfilePage/PatientProfilePage';
+import { PredictionRunPage } from '@/pages/PredictionRunPage/PredictionRunPage';
 import { SetPasswordPage } from '@/pages/SetPasswordPage/SetPasswordPage';
 import type { CurrentUser } from '@/shared/types/auth.types';
 import type { LoginLocationState } from '@/shared/types/routes.types';
@@ -19,6 +20,7 @@ import {
   HOME_PATH_BY_ROLE,
   newCasePath,
   patientProfilePath,
+  predictionRunPath,
   ROUTES,
 } from './paths';
 
@@ -84,6 +86,7 @@ export function CaseReviewRoute() {
       patientId={patientId}
       caseId={caseId}
       onBack={() => navigate(patientProfilePath(patientId, 'diagnostics'))}
+      onRunCreated={(runId) => navigate(predictionRunPath(patientId, caseId, runId))}
     />
   );
 }
@@ -98,6 +101,21 @@ export function NewCaseRoute() {
       patientId={patientId}
       onCancel={() => navigate(patientProfilePath(patientId))}
       onCreated={(caseId) => navigate(caseReviewPath(patientId, caseId), { replace: true })}
+    />
+  );
+}
+
+export function PredictionRunRoute() {
+  const { patientId = '', caseId = '', runId = '' } = useParams();
+  const navigate = useNavigate();
+
+  return (
+    <PredictionRunPage
+      key={runId}
+      patientId={patientId}
+      runId={runId}
+      onBack={() => navigate(caseReviewPath(patientId, caseId))}
+      onRunCreated={(nextRunId) => navigate(predictionRunPath(patientId, caseId, nextRunId))}
     />
   );
 }
