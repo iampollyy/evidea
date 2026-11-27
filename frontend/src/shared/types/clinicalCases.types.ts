@@ -1,4 +1,4 @@
-export type ClinicalCaseStatus = 'approved' | 'dismissed' | 'noCase';
+export type ClinicalCaseStatus = 'analyzed' | 'inProgress' | 'failed' | 'notAnalyzed';
 
 export interface ClinicalCaseOption {
   id: string;
