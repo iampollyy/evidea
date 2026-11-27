@@ -92,9 +92,9 @@ def test_request_queues_a_pending_run_with_deidentified_snapshot(
     serialized = json.dumps(stored)
     assert "Alberto" not in serialized and "Ripley" not in serialized and "@" not in serialized
     assert stored["text_input"]["chief_complaint"] == "Progressive proximal muscle weakness"
-    assert stored["lab_input"] == [
-        {"code": "CK", "name": "Creatine Kinase", "unit": "U/L", "value": 1520}
-    ]
+    [lab] = stored["lab_input"]
+    assert datetime.fromisoformat(lab.pop("collected_at")) == datetime.fromisoformat(COLLECTED)
+    assert lab == {"code": "CK", "name": "Creatine Kinase", "unit": "U/L", "value": 1520}
     assert stored["demographics"]["sex"] == "male"
 
 
