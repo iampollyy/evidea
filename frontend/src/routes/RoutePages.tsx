@@ -13,7 +13,7 @@ import type { LoginLocationState } from '@/shared/types/routes.types';
 import { useAppDispatch } from '@/store/hooks';
 import { userSet } from '@/store/sessionSlice';
 import { isPatientProfileTab } from '@/utils/patientProfile';
-import { HOME_PATH_BY_ROLE, patientProfilePath, ROUTES } from './paths';
+import { caseReviewPath, HOME_PATH_BY_ROLE, patientProfilePath, ROUTES } from './paths';
 
 export function LoginRoute() {
   const location = useLocation();
@@ -104,6 +104,7 @@ export function PatientProfileRoute() {
         event.preventDefault();
         navigate(ROUTES.doctor.dashboard);
       }}
+      onCaseSelect={(caseId) => navigate(caseReviewPath(patientId, caseId))}
     />
   );
 }

@@ -19,3 +19,10 @@ export const LAB_RESULT_COLUMNS = [
 ] as const;
 
 export const LAB_RESULT_NOT_SCHEDULED = 'Not scheduled';
+
+export const LAB_REPORT_CATEGORY = 'Laboratory Test';
+
+export const LAB_REPORT_SUMMARY_SIZE = 3;
+
+export const LAB_REPORTS_SOURCE_NOTE =
+  'Imported from the laboratory system. Every report listed here is attached to a new clinical case, so the analysis can follow trends over time.';

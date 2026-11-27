@@ -23,7 +23,7 @@ export function DiagnosticAnalysis({ cases, onCaseSelect, className }: Diagnosti
   return (
     <SectionCard
       title="Diagnostic Analysis"
-      subtitle="Free-text clinical documentation — enter observations in your own words"
+      subtitle="Rank rare-disease hypotheses for one of the patient’s clinical cases"
       icon="description"
       className={className}
     >

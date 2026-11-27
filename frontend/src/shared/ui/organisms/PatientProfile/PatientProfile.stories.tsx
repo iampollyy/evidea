@@ -2,9 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { MouseEvent } from 'react';
 import { fn } from 'storybook/test';
 
+import { clinicalCasesMock } from '@/shared/mocks/clinicalCases.mock';
 import { clinicianUserMock } from '@/shared/mocks/currentUser.mock';
 import { doctorNavItemsMock } from '@/shared/mocks/doctorNav.mock';
+import { labResultsMock } from '@/shared/mocks/labResults.mock';
 import {
+  anamnesisMock,
   patientBannerMock,
   personalInfoMock,
   vitalSignsMeasuredAtMock,
@@ -40,10 +43,20 @@ const meta = {
       vitals: vitalSignsMock,
       measuredAt: vitalSignsMeasuredAtMock,
       isEditing: false,
-      onEdit: fn(),
-      onCancel: fn(),
+      canEdit: false,
+    },
+    anamnesis: {
+      caseId: 'case-0142',
+      anamnesis: anamnesisMock,
+      isSaving: false,
+      saveError: null,
+      notice: null,
       onSave: fn(),
     },
+    laboratory: { results: labResultsMock, error: null },
+    diagnostics: { cases: clinicalCasesMock, error: null },
+    onNewCase: fn(),
+    onCaseSelect: fn(),
   },
   decorators: [
     (Story) => (
@@ -75,9 +88,28 @@ export const EditingPersonalInfo: Story = {
   },
 };
 
-export const OtherTab: Story = {
+export const Anamnesis: Story = {
   args: {
     activeTab: 'anamnesis',
+  },
+};
+
+export const AnamnesisWithoutCase: Story = {
+  args: {
+    activeTab: 'anamnesis',
+    anamnesis: null,
+  },
+};
+
+export const LaboratoryTests: Story = {
+  args: {
+    activeTab: 'laboratory-tests',
+  },
+};
+
+export const DiagnosticAnalysis: Story = {
+  args: {
+    activeTab: 'diagnostics',
   },
 };
 

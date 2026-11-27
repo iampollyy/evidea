@@ -11,3 +11,19 @@ export const ANAMNESIS_FIELDS: { id: keyof AnamnesisValues; label: string }[] = 
   { id: 'medications', label: 'Medication History' },
   { id: 'allergies', label: 'Allergies' },
 ];
+
+export const CHIEF_COMPLAINT_MIN_LENGTH = 10;
+
+export const CHIEF_COMPLAINT_ERROR = `Chief complaint must be at least ${CHIEF_COMPLAINT_MIN_LENGTH} characters.`;
+
+export const STABLE_ANAMNESIS_FIELDS: (keyof AnamnesisValues)[] = [
+  'pastMedicalHistory',
+  'familyHistory',
+  'medications',
+  'allergies',
+];
+
+export const ANAMNESIS_SAVED_NOTICE = 'Anamnesis saved.';
+
+export const ANAMNESIS_EMPTY_NOTE =
+  'This patient has no clinical case yet. Create a case to record the anamnesis.';
