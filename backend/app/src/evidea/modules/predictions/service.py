@@ -87,6 +87,7 @@ def snapshot_from_case(view: CaseView, patient: Patient, today: datetime) -> dic
                 name=result.analyte.name,
                 unit=result.analyte.unit,
                 value=result.value,
+                collected_at=report.report.collected_at.isoformat(),
             )
             for report in view.lab_reports
             for result in report.results

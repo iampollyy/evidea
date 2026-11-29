@@ -52,6 +52,7 @@ def migrate(url: str) -> None:
 COMMANDS = {
     "migrate": migrate,
     "demo-seed": lambda url: run_sql_file(url, "demo_seed.sql"),
+    "demo-labs": lambda url: run_sql_file(url, "demo_lab_history.sql"),
     "dev-seed": lambda url: run_sql_file(url, "dev_seed.sql"),
 }
 

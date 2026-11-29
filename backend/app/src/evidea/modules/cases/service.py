@@ -114,7 +114,8 @@ class CaseService:
                 )
             lab_reports.append(NewLabReport(report, items))
 
-        self.repo.add_case(case, anamnesis, vital_signs, lab_reports)
+        existing_report_ids = self.repo.patient_lab_report_ids(patient.id)
+        self.repo.add_case(case, anamnesis, vital_signs, lab_reports, existing_report_ids)
         record_event(self.session, "case.created", actor_id=actor.id, case_id=case.id)
         self.session.commit()
         return self.get(case.id)
@@ -139,23 +140,20 @@ class CaseService:
         found = self.repo.get_anamnesis(case_id)
         if found is None:
             raise NotFoundError()
-        reports = self.repo.lab_reports(case_id)
-        results_by_report: dict[UUID, list[LabResultView]] = defaultdict(list)
-        for item, analyte in self.repo.lab_results([r.id for r, _ in reports]):
-            value = from_columns(item.numeric_val, item.text_val, analyte.data_type)
-            results_by_report[item.report_id].append(LabResultView(item, analyte, value))
         return CaseView(
             case=case,
             author=self.repo.get_author(case),
             anamnesis=found[0],
             anamnesis_author=found[1],
             vital_signs=self.repo.vital_signs(case_id),
-            lab_reports=[
-                LabReportView(report, panel, results_by_report[report.id])
-                for report, panel in reports
-            ],
+            lab_reports=self._report_views(self.repo.lab_reports(case_id)),
             latest_prediction=self.repo.latest_predictions([case_id]).get(case_id),
         )
+
+    def list_lab_reports(self, patient_id: UUID) -> list[LabReportView]:
+        if self.patients.get(patient_id) is None:
+            raise NotFoundError()
+        return self._report_views(self.repo.patient_lab_reports(patient_id))
 
     def list_for_patient(
         self, patient_id: UUID, *, page: int, page_size: int
@@ -165,6 +163,15 @@ class CaseService:
         rows, total = self.repo.list_for_patient(patient_id, page=page, page_size=page_size)
         latest = self.repo.latest_predictions(row.case.id for row in rows)
         return [(row, latest.get(row.case.id)) for row in rows], total
+
+    def _report_views(self, reports: list[tuple[LabReport, LabPanel]]) -> list[LabReportView]:
+        results_by_report: dict[UUID, list[LabResultView]] = defaultdict(list)
+        for item, analyte in self.repo.lab_results([r.id for r, _ in reports]):
+            value = from_columns(item.numeric_val, item.text_val, analyte.data_type)
+            results_by_report[item.report_id].append(LabResultView(item, analyte, value))
+        return [
+            LabReportView(report, panel, results_by_report[report.id]) for report, panel in reports
+        ]
 
     def _get_case(self, case_id: UUID) -> Case:
         case = self.repo.get(case_id)
