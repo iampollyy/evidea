@@ -44,3 +44,5 @@ export const CONTRIBUTION_LEGEND: Record<ContributionDirection, string> = {
   positive: 'Supports this diagnosis',
   negative: 'Argues against this diagnosis',
 };
+
+export const EVIDENCE_FACTORS_LIMIT = 3;

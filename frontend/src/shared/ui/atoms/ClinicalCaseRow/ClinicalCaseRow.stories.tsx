@@ -3,13 +3,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { clinicalCasesMock } from '@/shared/mocks/clinicalCases.mock';
 import { ClinicalCaseRow } from './ClinicalCaseRow';
 
-const [approved, dismissed, noCase] = clinicalCasesMock;
+const [analyzed, failed, inProgress, notAnalyzed] = clinicalCasesMock;
 
 const meta = {
   title: 'Atoms/ClinicalCaseRow',
   component: ClinicalCaseRow,
   args: {
-    ...approved,
+    ...analyzed,
     name: 'clinical-case',
     checked: false,
     onSelect: () => {},
@@ -17,7 +17,7 @@ const meta = {
   argTypes: {
     status: {
       control: 'select',
-      options: ['approved', 'dismissed', 'noCase'],
+      options: ['analyzed', 'inProgress', 'failed', 'notAnalyzed'],
     },
   },
   decorators: [
@@ -33,20 +33,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Approved: Story = {};
+export const Analyzed: Story = {};
 
 export const Selected: Story = {
   args: { checked: true },
 };
 
-export const Dismissed: Story = {
-  args: dismissed,
+export const InProgress: Story = {
+  args: inProgress,
 };
 
-export const NoCase: Story = {
-  args: noCase,
+export const Failed: Story = {
+  args: failed,
+};
+
+export const NotAnalyzed: Story = {
+  args: notAnalyzed,
 };
 
 export const NoLabTests: Story = {
-  args: { ...noCase, labTestsCount: 0 },
+  args: { ...notAnalyzed, labTestsCount: 0 },
 };

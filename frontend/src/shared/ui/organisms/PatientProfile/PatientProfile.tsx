@@ -1,14 +1,18 @@
+import { ANAMNESIS_EMPTY_NOTE } from '@/constants/anamnesis.constants';
+import { LAB_REPORTS_SOURCE_NOTE } from '@/constants/labResults.constants';
+import { PATIENT_PROFILE_TABS } from '@/constants/patientProfile.constants';
+import type { PatientProfileProps, PatientProfileTab } from '@/shared/types/patientProfile.types';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Icon } from '@/shared/ui/atoms/Icon/Icon';
 import { PatientBanner } from '@/shared/ui/components/PatientBanner/PatientBanner';
 import { PatientProfileNav } from '@/shared/ui/components/PatientProfileNav/PatientProfileNav';
 import { SectionCard } from '@/shared/ui/components/SectionCard/SectionCard';
+import { AnamnesisForm } from '@/shared/ui/organisms/AnamnesisForm/AnamnesisForm';
+import { DiagnosticAnalysis } from '@/shared/ui/organisms/DiagnosticAnalysis/DiagnosticAnalysis';
+import { LabResultsTable } from '@/shared/ui/organisms/LabResultsTable/LabResultsTable';
 import { PersonalInfoForm } from '@/shared/ui/organisms/PersonalInfoForm/PersonalInfoForm';
 import { VitalSignsForm } from '@/shared/ui/organisms/VitalSignsForm/VitalSignsForm';
-import { PATIENT_PROFILE_TABS } from '@/constants/patientProfile.constants';
-import type { PatientProfileProps, PatientProfileTab } from '@/shared/types/patientProfile.types';
 import { isPlainLeftClick } from '@/utils/isPlainLeftClick';
-import { getPatientProfileTabLabel } from '@/utils/patientProfile';
 import styles from './PatientProfile.module.scss';
 
 export function PatientProfile({
@@ -17,14 +21,20 @@ export function PatientProfile({
   onTabNavigate,
   backHref,
   onBack,
+  onNewCase,
+  onCaseSelect,
   patient,
   isLoading = false,
   error,
   onRetry,
   personalInfo,
   vitalSigns,
+  anamnesis,
+  laboratory,
+  diagnostics,
 }: PatientProfileProps) {
   const navItems = PATIENT_PROFILE_TABS.map((tab) => ({ ...tab, href: getTabHref(tab.id) }));
+  const newCase = patient?.status === 'archived' ? undefined : onNewCase;
 
   return (
     <div className={styles.profile}>
@@ -56,7 +66,7 @@ export function PatientProfile({
 
       {patient && (
         <>
-          <PatientBanner patient={patient} />
+          <PatientBanner patient={patient} onAddCase={newCase} />
 
           <PatientProfileNav
             items={navItems}
@@ -66,15 +76,63 @@ export function PatientProfile({
             }
           />
 
-          {activeTab === 'overview' ? (
+          {activeTab === 'overview' && (
             <div className={styles.overview}>
               {personalInfo && <PersonalInfoForm {...personalInfo} />}
               <VitalSignsForm {...vitalSigns} />
             </div>
-          ) : (
-            <SectionCard title={getPatientProfileTabLabel(activeTab)}>
-              <p className={styles.status}>This section is not available yet.</p>
-            </SectionCard>
+          )}
+
+          {activeTab === 'anamnesis' &&
+            (anamnesis ? (
+              <div className={styles.overview}>
+                <AnamnesisForm
+                  key={anamnesis.caseId}
+                  anamnesis={anamnesis.anamnesis}
+                  isSaving={anamnesis.isSaving}
+                  saveError={anamnesis.saveError}
+                  onSave={anamnesis.onSave}
+                />
+                {anamnesis.notice && (
+                  <p className={styles.status} role="status">
+                    {anamnesis.notice}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <SectionCard title="Anamnesis" icon="description">
+                <div className={styles.empty}>
+                  <p className={styles.status}>{ANAMNESIS_EMPTY_NOTE}</p>
+                  {newCase && (
+                    <Button icon={<Icon name="add" />} onClick={newCase}>
+                      Add New Case
+                    </Button>
+                  )}
+                </div>
+              </SectionCard>
+            ))}
+
+          {activeTab === 'laboratory-tests' && (
+            <div className={styles.overview}>
+              {laboratory.error && (
+                <p className={styles.error} role="alert">
+                  {laboratory.error}
+                </p>
+              )}
+              <LabResultsTable results={laboratory.results} />
+              <p className={styles.status}>{LAB_REPORTS_SOURCE_NOTE}</p>
+            </div>
+          )}
+
+          {activeTab === 'diagnostics' && (
+            <div className={styles.overview}>
+              {diagnostics.error && (
+                <p className={styles.error} role="alert">
+                  {diagnostics.error}
+                </p>
+              )}
+              <DiagnosticAnalysis cases={diagnostics.cases} onCaseSelect={onCaseSelect} />
+            </div>
           )}
         </>
       )}

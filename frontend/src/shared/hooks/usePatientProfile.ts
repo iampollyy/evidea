@@ -1,24 +1,39 @@
 import { useEffect, useState } from 'react';
 
-import { getLatestVitalSigns } from '@/api/cases';
+import { getCase, listPatientCases, listPatientLabReports, replaceAnamnesis } from '@/api/cases';
 import { getPatient, replacePatient } from '@/api/patients';
-import { IDLE_SECTION_STATE, VITALS_LOCAL_ONLY_NOTICE } from '@/constants/patientProfile.constants';
-import type { VitalSignsValues } from '@/shared/types/cases.types';
+import { ANAMNESIS_SAVED_NOTICE } from '@/constants/anamnesis.constants';
+import {
+  IDLE_ANAMNESIS_STATE,
+  IDLE_SECTION_STATE,
+  VITALS_FROM_CASE_NOTE,
+} from '@/constants/patientProfile.constants';
+import type { AnamnesisValues } from '@/shared/types/cases.types';
 import type { PersonalInfoValues } from '@/shared/types/forms.types';
 import type {
+  AnamnesisSectionState,
   LoadedProfile,
   PatientProfileData,
   ProfileSectionState,
 } from '@/shared/types/patientProfile.types';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { toClinicalCaseOption } from '@/utils/mappers/clinicalCases';
+import { toLabResult } from '@/utils/mappers/labReports';
 import { toBannerPatient, toPatientInput, toPersonalInfoValues } from '@/utils/mappers/patient';
+import { getLatestVitalSigns } from '@/utils/patientProfile';
+import { validateAnamnesis } from '@/utils/validation/anamnesis';
+
+async function loadCases(patientId: string, signal: AbortSignal) {
+  const cases = await listPatientCases(patientId, signal);
+  const latestCase = cases[0] ? await getCase(cases[0].id, signal) : null;
+  return { cases, latestCase };
+}
 
 export function usePatientProfile(patientId: string): PatientProfileData {
   const [refreshKey, setRefreshKey] = useState(0);
   const [profile, setProfile] = useState<LoadedProfile | null>(null);
   const [personalState, setPersonalState] = useState<ProfileSectionState>(IDLE_SECTION_STATE);
-  const [vitalsState, setVitalsState] = useState<ProfileSectionState>(IDLE_SECTION_STATE);
-  const [vitalsNotice, setVitalsNotice] = useState<string | null>(null);
+  const [anamnesisState, setAnamnesisState] = useState<AnamnesisSectionState>(IDLE_ANAMNESIS_STATE);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,16 +41,19 @@ export function usePatientProfile(patientId: string): PatientProfileData {
 
     void Promise.allSettled([
       getPatient(patientId, controller.signal),
-      getLatestVitalSigns(patientId, controller.signal),
-    ]).then(([patientResult, vitalsResult]) => {
+      loadCases(patientId, controller.signal),
+      listPatientLabReports(patientId, controller.signal),
+    ]).then(([patientResult, casesResult, labResult]) => {
       if (controller.signal.aborted) return;
       setProfile({
         key,
         patient: patientResult.status === 'fulfilled' ? patientResult.value : null,
         error: patientResult.status === 'rejected' ? getErrorMessage(patientResult.reason) : null,
-        vitals: vitalsResult.status === 'fulfilled' ? vitalsResult.value : null,
-        vitalsError:
-          vitalsResult.status === 'rejected' ? getErrorMessage(vitalsResult.reason) : null,
+        cases: casesResult.status === 'fulfilled' ? casesResult.value.cases : [],
+        latestCase: casesResult.status === 'fulfilled' ? casesResult.value.latestCase : null,
+        casesError: casesResult.status === 'rejected' ? getErrorMessage(casesResult.reason) : null,
+        labReports: labResult.status === 'fulfilled' ? labResult.value : [],
+        labError: labResult.status === 'rejected' ? getErrorMessage(labResult.reason) : null,
       });
     });
 
@@ -43,7 +61,8 @@ export function usePatientProfile(patientId: string): PatientProfileData {
   }, [patientId, refreshKey]);
 
   const patient = profile?.patient ?? null;
-  const vitals = profile?.vitals ?? null;
+  const latestCase = profile?.latestCase ?? null;
+  const vitals = latestCase ? getLatestVitalSigns(latestCase.vitalSigns) : null;
   const canEdit = patient?.status === 'active';
 
   const savePersonalInfo = async (values: PersonalInfoValues) => {
@@ -57,20 +76,25 @@ export function usePatientProfile(patientId: string): PatientProfileData {
     }
   };
 
-  const saveVitalSigns = (values: VitalSignsValues) => {
-    setProfile(
-      (current) =>
-        current && {
-          ...current,
-          vitals: {
-            id: current.vitals?.id ?? 'local',
-            ...values,
-            createdAt: new Date().toISOString(),
-          },
-        },
-    );
-    setVitalsNotice(VITALS_LOCAL_ONLY_NOTICE);
-    setVitalsState(IDLE_SECTION_STATE);
+  const saveAnamnesis = async (values: AnamnesisValues) => {
+    if (!latestCase) return;
+    const validationError = validateAnamnesis(values);
+    if (validationError) {
+      setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, saveError: validationError });
+      return;
+    }
+    setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, isSaving: true });
+    try {
+      const anamnesis = await replaceAnamnesis(latestCase.id, values);
+      setProfile((current) =>
+        current?.latestCase
+          ? { ...current, latestCase: { ...current.latestCase, anamnesis } }
+          : current,
+      );
+      setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, notice: ANAMNESIS_SAVED_NOTICE });
+    } catch (error) {
+      setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, saveError: getErrorMessage(error) });
+    }
   };
 
   return {
@@ -89,15 +113,23 @@ export function usePatientProfile(patientId: string): PatientProfileData {
     vitalSigns: {
       vitals,
       measuredAt: vitals?.createdAt ?? null,
-      canEdit,
-      ...vitalsState,
-      notice: profile?.vitalsError ?? vitalsNotice,
-      onEdit: () => {
-        setVitalsNotice(null);
-        setVitalsState({ ...IDLE_SECTION_STATE, isEditing: true });
-      },
-      onCancel: () => setVitalsState(IDLE_SECTION_STATE),
-      onSave: saveVitalSigns,
+      isEditing: false,
+      canEdit: false,
+      notice: canEdit ? VITALS_FROM_CASE_NOTE : null,
+    },
+    anamnesis: latestCase && {
+      caseId: latestCase.id,
+      anamnesis: latestCase.anamnesis,
+      ...anamnesisState,
+      onSave: saveAnamnesis,
+    },
+    laboratory: {
+      results: profile?.labReports.map(toLabResult) ?? [],
+      error: profile?.labError ?? null,
+    },
+    diagnostics: {
+      cases: profile?.cases.map(toClinicalCaseOption) ?? [],
+      error: profile?.casesError ?? null,
     },
   };
 }
