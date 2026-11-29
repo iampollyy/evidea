@@ -17,8 +17,8 @@ def snapshot(complaint: str | None = "Progressive proximal muscle weakness") -> 
         anamnesis={"chief_complaint": complaint, "allergies": None, "medications": ""},
         vital_signs={"heart_rate_bpm": 76, "spo2_percent": None},
         lab_features=[
-            LabFeature("CK", "Creatine Kinase", "U/L", 1520),
-            LabFeature("MYO_U", "Myoglobinuria", None, True),
+            LabFeature("CK", "Creatine Kinase", "U/L", 1520, "2026-11-18T08:00:00+00:00"),
+            LabFeature("MYO_U", "Myoglobinuria", None, True, "2026-11-18T08:00:00+00:00"),
         ],
         age_years=28,
         sex="male",
@@ -30,8 +30,20 @@ def test_snapshot_keeps_only_clinical_features() -> None:
     assert data["text_input"] == {"chief_complaint": "Progressive proximal muscle weakness"}
     assert data["vital_signs"] == {"heart_rate_bpm": 76}
     assert data["lab_input"] == [
-        {"code": "CK", "name": "Creatine Kinase", "unit": "U/L", "value": 1520},
-        {"code": "MYO_U", "name": "Myoglobinuria", "unit": None, "value": True},
+        {
+            "code": "CK",
+            "name": "Creatine Kinase",
+            "unit": "U/L",
+            "value": 1520,
+            "collected_at": "2026-11-18T08:00:00+00:00",
+        },
+        {
+            "code": "MYO_U",
+            "name": "Myoglobinuria",
+            "unit": None,
+            "value": True,
+            "collected_at": "2026-11-18T08:00:00+00:00",
+        },
     ]
     assert data["demographics"] == {"age_years": 28, "sex": "male"}
     assert {"text_input", "lab_input"} <= data.keys()

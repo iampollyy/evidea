@@ -14,12 +14,13 @@ from evidea.modules.cases.schemas import (
     CaseCreate,
     CaseDetail,
     CaseSummary,
+    LabReportList,
     LabReportOut,
     LabResultOut,
     LatestPrediction,
     VitalSignsOut,
 )
-from evidea.modules.cases.service import CaseService, CaseView
+from evidea.modules.cases.service import CaseService, CaseView, LabReportView
 from evidea.modules.catalog.schemas import AnalyteRef, PanelRef
 from evidea.modules.doctors.models import Doctor
 from evidea.modules.doctors.schemas import DoctorRef
@@ -62,6 +63,23 @@ def _anamnesis(anamnesis: CaseAnamnesis, author: Doctor) -> AnamnesisOut:
     )
 
 
+def _lab_report(view: LabReportView) -> LabReportOut:
+    return LabReportOut(
+        id=view.report.id,
+        panel=PanelRef.model_validate(view.panel),
+        collected_at=view.report.collected_at,
+        created_at=view.report.created_at,
+        results=[
+            LabResultOut(
+                id=res.item.id,
+                analyte=AnalyteRef.model_validate(res.analyte),
+                value=res.value,
+            )
+            for res in view.results
+        ],
+    )
+
+
 def _case_detail(view: CaseView) -> CaseDetail:
     return CaseDetail(
         id=view.case.id,
@@ -71,23 +89,7 @@ def _case_detail(view: CaseView) -> CaseDetail:
         created_by=_doctor_ref(view.author),
         anamnesis=_anamnesis(view.anamnesis, view.anamnesis_author),
         vital_signs=[VitalSignsOut.model_validate(v) for v in view.vital_signs],
-        lab_reports=[
-            LabReportOut(
-                id=r.report.id,
-                panel=PanelRef.model_validate(r.panel),
-                collected_at=r.report.collected_at,
-                created_at=r.report.created_at,
-                results=[
-                    LabResultOut(
-                        id=res.item.id,
-                        analyte=AnalyteRef.model_validate(res.analyte),
-                        value=res.value,
-                    )
-                    for res in r.results
-                ],
-            )
-            for r in view.lab_reports
-        ],
+        lab_reports=[_lab_report(r) for r in view.lab_reports],
         latest_prediction=_latest(view.latest_prediction),
     )
 
@@ -111,8 +113,11 @@ def list_patient_cases(
                 id=row.case.id,
                 patient_id=row.case.patient_id,
                 created_at=row.case.created_at,
+                updated_at=row.case.updated_at,
                 created_by=_doctor_ref(row.author),
                 chief_complaint=row.chief_complaint,
+                lab_report_count=row.lab_report_count,
+                latest_run_status=row.latest_run_status,
                 latest_prediction=_latest(latest),
             )
             for row, latest in rows
@@ -137,6 +142,19 @@ def create_case(
     view = service.create(patient_id, body, actor=user)
     response.headers["Location"] = f"/api/v1/cases/{view.case.id}"
     return _case_detail(view)
+
+
+@router.get(
+    "/patients/{patient_id}/lab-reports",
+    response_model=LabReportList,
+    operation_id="listPatientLabReports",
+)
+def list_patient_lab_reports(
+    patient_id: UUID,
+    _: Doctor = Depends(get_current_user),
+    service: CaseService = Depends(get_case_service),
+) -> LabReportList:
+    return LabReportList(items=[_lab_report(r) for r in service.list_lab_reports(patient_id)])
 
 
 @router.get("/cases/{case_id}", response_model=CaseDetail, operation_id="getCase")
