@@ -1,0 +1,151 @@
+orpha_code,name,disorder_type,n_phenotypes,n_lab_phenotypes,lab_weight,icd10_exact,icd10_all,onsets,inheritance
+ORPHA:906,Wiskott-Aldrich syndrome,Disease,57,25,13.13,D82.0,D82.0:E,Infancy|Neonatal,Autosomal dominant|Autosomal recessive|Not applicable|X-linked recessive
+ORPHA:447,Paroxysmal nocturnal hemoglobinuria,Disease,44,23,10.44,D59.5,D59.5:E,All ages,Not applicable
+ORPHA:3318,Essential thrombocythemia,Disease,30,16,9.67,D47.3,D47.3:E,All ages,Multigenic/multifactorial|Not applicable
+ORPHA:829,Adult-onset Still disease,Disease,56,18,9.4,M06.1,M06.1:E,Adult|Elderly,Not applicable
+ORPHA:520,Acute promyelocytic leukemia,Disease,36,20,8.575,C92.4,C92.4:E,Adolescent|Adult|Childhood|Elderly,Not applicable
+ORPHA:729,Polycythemia vera,Disease,35,13,7.32,D45,D45:E,All ages,Not applicable
+ORPHA:900,Granulomatosis with polyangiitis,Disease,80,14,7.2,M31.3,M31.3:E,Adolescent|Adult|Childhood|Elderly,Not applicable
+ORPHA:86841,Myelodysplastic syndrome associated with isolated del(5q) chromosome abnormality,Disease,18,17,6.66,D46.6,D46.6:E,Adult,Not applicable
+ORPHA:33226,Waldenström macroglobulinemia,Disease,45,16,6.43,C88.0,C88.0:E,Elderly,Multigenic/multifactorial
+ORPHA:340,Hemorrhagic fever-renal syndrome,Disease,60,20,5.8,A98.5+,A98.5+:E|N08.0*:NTBT,All ages,Not applicable
+ORPHA:822,Hereditary spherocytosis,Disease,27,11,5.64,D58.0,D58.0:E,All ages,Autosomal dominant|Autosomal recessive
+ORPHA:727,Microscopic polyangiitis,Disease,55,11,5.61,M31.7,M31.7:E,Adult|Childhood,Not applicable
+ORPHA:94093,Neuroleptic malignant syndrome,Disease,54,20,4.98,G21.0,G21.0:E,All ages,Unknown
+ORPHA:2331,Kawasaki disease,Disease,46,9,4.92,M30.3,M30.3:E,Adolescent|Adult|Childhood|Infancy,Multigenic/multifactorial
+ORPHA:521,Chronic myeloid leukemia,Disease,11,8,4.85,C92.1,C92.1:E,Adolescent|Adult|Childhood|Infancy,Not applicable
+ORPHA:96253,Cushing disease,Disease,64,10,4.565,E24.0,D35.2:NTBT|E24.0:E,Adult,Not applicable
+ORPHA:542643,Livedoid vasculopathy,Clinical syndrome,49,18,4.525,L95.0,L95.0:E,Adolescent|Adult,Not applicable
+ORPHA:86843,Acute panmyelosis with myelofibrosis,Disease,15,11,4.47,C94.4,C94.4:E,Adult,Not applicable
+ORPHA:117,Behçet disease,Disease,85,10,4.33,M35.2,M35.2:E,Adolescent|Adult|Childhood,Multigenic/multifactorial
+ORPHA:731,Autosomal recessive polycystic kidney disease,Disease,51,9,4.19,Q61.1,Q61.1:E,All ages,Autosomal recessive
+ORPHA:183,Eosinophilic granulomatosis with polyangiitis,Disease,66,9,4.13,M30.1,M30.1:E,Adolescent|Adult|Elderly,Not applicable
+ORPHA:572,Immunodeficiency by defective expression of MHC class II,Disease,38,13,4.08,D81.7,D81.7:E,Infancy|Neonatal,Autosomal recessive
+ORPHA:514,Acute monoblastic/monocytic leukemia,Disease,20,10,4.05,C93.0,C93.0:E,Childhood,Not applicable
+ORPHA:88,Idiopathic aplastic anemia,Disease,11,10,4.02,D61.3,D61.3:E,Adult,Unknown
+ORPHA:186,Primary biliary cholangitis,Disease,41,8,3.99,K74.3,K74.3:E,Adolescent|Adult|Elderly,Multigenic/multifactorial|Unknown
+ORPHA:85414,Systemic-onset juvenile idiopathic arthritis,Disease,22,6,3.94,M08.2,M08.2:E,Childhood,Multigenic/multifactorial|Unknown
+ORPHA:3165,Eosinophilic fasciitis,Disease,16,4,3.6,M35.4,M35.4:E,Adult,Unknown
+ORPHA:3243,Sweet syndrome,Disease,39,10,3.455,L98.2,L98.2:E,Adult,Multigenic/multifactorial
+ORPHA:29073,Multiple myeloma,Disease,31,9,3.285,C90.0,C90.0:E,Adult,Not applicable
+ORPHA:760,Purine nucleoside phosphorylase deficiency,Disease,29,7,3.265,D81.5,D81.5:E,Adolescent|Childhood|Infancy,Autosomal recessive
+ORPHA:1930,Herpes simplex virus encephalitis,Disease,30,8,3.26,B00.4+,B00.4+:E|G05.1*:NTBT,All ages,Multigenic/multifactorial|Not applicable
+ORPHA:83471,T-cell immunodeficiency with thymic aplasia,Disease,36,5,3.04,D81.4,D81.4:E,Infancy|Neonatal,Autosomal recessive
+ORPHA:466677,Scorpion envenomation,Disease,58,15,2.99,T63.2,T63.2:E,All ages,Not applicable
+ORPHA:131,Budd-Chiari syndrome,Disease,23,6,2.92,I82.0,I82.0:E,All ages,Multigenic/multifactorial
+ORPHA:723,Pneumocystosis,Disease,23,6,2.89,B48.5+,B48.5+:E|J17.2*:NTBT,All ages,Not applicable
+ORPHA:277,T-B-NK- severe combined immunodeficiency due to adenosine deaminase deficiency,Disease,20,5,2.75,D81.3,D81.3:E,Infancy|Neonatal,Autosomal recessive
+ORPHA:52417,MALT lymphoma,Disease,17,3,2.7,C88.4,C88.4:E,Adult,Multigenic/multifactorial|Not applicable
+ORPHA:97230,Solar urticaria,Disease,16,3,2.7,L56.3,L56.3:E,All ages,Not applicable
+ORPHA:449285,Snakebite envenomation,Disease,34,12,2.425,T63.0,T63.0:E,All ages,Not applicable
+ORPHA:31825,Methanol poisoning,Disease,29,6,2.22,T51.1,T51.1:E,All ages,Not applicable
+ORPHA:3287,Takayasu arteritis,Disease,54,4,2.17,M31.4,M31.4:E,Adolescent|Adult,Not applicable
+ORPHA:199244,Nelson syndrome,Clinical syndrome,27,4,2.025,E24.1,E24.1:E,Adult|Elderly,
+ORPHA:510,Lesch-Nyhan syndrome,Disease,11,3,2.0,E79.1,E79.1:E,Infancy,X-linked recessive
+ORPHA:331235,Selective IgM deficiency,Disease,62,10,1.995,D80.4,D80.4:E,All ages,
+ORPHA:1656,Dermatitis herpetiformis,Disease,26,3,1.97,L13.0,L13.0:E,All ages,Not applicable
+ORPHA:306682,Manganese poisoning,Disease,30,2,1.8,T57.2,T57.2:E,All ages,
+ORPHA:33577,Nodular non-suppurative panniculitis,Disease,15,2,1.8,M35.6,M35.6:E,Adult,Not applicable
+ORPHA:86884,Subcutaneous panniculitis-like T-cell lymphoma,Disease,11,3,1.65,C86.3,C86.3:E,All ages,Not applicable
+ORPHA:247598,Neonatal intrahepatic cholestasis due to citrin deficiency,Disease,41,32,17.825,,E72.2:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:2298,Insulin-resistance syndrome type B,Disease,50,27,14.55,,E34.8:NTBT,Adolescent|Adult|Childhood|Elderly,Not applicable
+ORPHA:470,Lysinuric protein intolerance,Disease,77,35,14.4,,E72.0:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:3008,Pyruvate carboxylase deficiency,Disease,70,26,13.45,,E74.4:NTBT,Infancy|Neonatal,Autosomal recessive|Not applicable
+ORPHA:3337,Primary Fanconi renotubular syndrome,Disease,29,19,12.665,,E72.0:NTBT,Childhood|Infancy,Autosomal dominant|Autosomal recessive
+ORPHA:540,Familial hemophagocytic lymphohistiocytosis,Disease,45,18,11.94,,D76.1:NTBT,Adolescent|Infancy,Autosomal recessive
+ORPHA:71212,Hyperinsulinism due to short chain 3-hydroxylacyl-CoA dehydrogenase deficiency,Disease,36,18,11.775,,E71.3:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:158061,Macrophage activation syndrome,Clinical syndrome,29,15,11.75,,D76.1:NTBT,Adolescent|Adult|Childhood,
+ORPHA:699,Pearson syndrome,Disease,70,27,11.6,,D64.0:NTBT,Childhood|Infancy|Neonatal,Mitochondrial inheritance|Not applicable
+ORPHA:811,Shwachman-Diamond syndrome,Disease,69,25,11.47,,D61.0:NTBT,Antenatal|Childhood|Infancy|Neonatal,Autosomal recessive
+ORPHA:167,Chédiak-Higashi syndrome,Disease,76,26,10.73,,E70.3:NTBT,Childhood,Autosomal recessive
+ORPHA:1652,Dent disease,Disease,40,12,10.45,,N25.8:NTBT,Childhood,X-linked recessive
+ORPHA:562509,Heme oxygenase-1 deficiency,Disease,28,18,10.16,,E88.8:NTBT,Adolescent|Childhood,Autosomal recessive
+ORPHA:2088,Fanconi-Bickel syndrome,Disease,31,18,10.07,,E74.0:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:213,Cystinosis,Disease,56,17,9.9,,E72.0:NTBT,Adolescent|Adult|Childhood|Infancy,Autosomal recessive
+ORPHA:98879,Hemophilia B,Disease,14,11,9.9,,D67:E,Childhood|Infancy|Neonatal,X-linked recessive
+ORPHA:263455,Congenital hyperinsulinism due to HNF4A deficiency,Disease,33,13,9.6,,E16.1:NTBT,Infancy|Neonatal,Autosomal dominant
+ORPHA:35858,Imerslund-Gräsbeck syndrome,Disease,30,15,9.51,,D51.1:NTBT,Childhood,Autosomal recessive
+ORPHA:98849,Systemic mastocytosis with associated hematologic neoplasm,Disease,45,22,9.265,,D47.0:NTBT,Adult|Elderly,Not applicable
+ORPHA:88618,S-adenosylhomocysteine hydrolase deficiency,Disease,44,14,9.07,,E72.1:NTBT,Adolescent|Adult|Antenatal|Childhood|Infancy|Neonatal,Autosomal recessive
+ORPHA:331206,T-B-NK+  severe combined immunodeficiency due to complete RAG1/2 deficiency,Disease,29,16,9.0,,D81.1:NTBT,Infancy,Autosomal recessive
+ORPHA:3261,Autoimmune lymphoproliferative syndrome,Disease,72,33,8.975,,D47.9:NTBT,All ages,Autosomal dominant|Autosomal recessive
+ORPHA:79277,Congenital erythropoietic porphyria,Disease,50,21,8.975,,E80.0:NTBT,All ages,Autosomal recessive
+ORPHA:274,Bernard-Soulier syndrome,Disease,21,17,8.92,,D69.1:NTBT,All ages,Autosomal dominant|Autosomal recessive
+ORPHA:17,Fatal infantile lactic acidosis with methylmalonic aciduria,Disease,64,17,8.905,,E71.1:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:14,Abetalipoproteinemia,Disease,63,18,8.905,,E78.6:NTBT,Childhood|Infancy,Autosomal recessive
+ORPHA:20,3-hydroxy-3-methylglutaric aciduria,Disease,54,19,8.665,,E71.1:NTBT,All ages,Autosomal recessive
+ORPHA:506,Leigh syndrome,Disease,98,23,8.645,,G31.8:NTBT,All ages,Autosomal recessive|Mitochondrial inheritance|X-linked recessive
+ORPHA:465,Congenital plasminogen activator inhibitor type 1 deficiency,Disease,24,17,8.47,,D68.8:NTBT,Adolescent|Adult|Childhood|Elderly,Autosomal recessive
+ORPHA:79303,Congenital bile acid synthesis defect type 2,Disease,27,14,8.4,,K76.8:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:18,Distal renal tubular acidosis,Disease,38,14,8.135,,N25.8:NTBT,All ages,Autosomal dominant|Autosomal recessive|Not applicable
+ORPHA:79474,Atypical Werner syndrome,Disease,90,9,8.1,,E34.8:NTBT,Adolescent|Adult,Autosomal dominant|Unknown
+ORPHA:289548,Inherited isolated adrenal insufficiency due to partial CYP11A1 deficiency,Disease,52,9,8.1,,E27.1:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:238459,SLC35A1-CDG,Disease,13,9,8.1,,E77.8:NTBT,Infancy|Neonatal,No data available
+ORPHA:35909,Combined deficiency of factor V and factor VIII,Disease,18,18,7.97,,D68.8:NTBT,All ages,Autosomal recessive
+ORPHA:228423,GATA2 deficiency spectrum,Disease,28,12,7.94,,D72.8:NTBT,Adult,Autosomal dominant|Not applicable
+ORPHA:134,Beta-ketothiolase deficiency,Disease,42,14,7.93,,E71.1:NTBT,Childhood|Infancy|Neonatal,Autosomal recessive
+ORPHA:231214,Beta-thalassemia major,Disease,50,12,7.91,,D56.1:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:90062,Acute liver failure,Clinical syndrome,50,19,7.76,,K72.0:NTBT,Adolescent|Adult|Childhood|Elderly|Infancy,Not applicable
+ORPHA:231111,Drug-induced lupus erythematosus,Disease,23,9,7.75,,M32.0:E,All ages,Not applicable
+ORPHA:99901,Acyl-CoA dehydrogenase 9 deficiency,Disease,29,16,7.73,,E71.3:NTBT,Childhood|Infancy|Neonatal,Autosomal recessive
+ORPHA:79319,MPI-CDG,Disease,20,11,7.55,,E77.8:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:79324,ALG12-CDG,Disease,93,19,7.54,,E77.8:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:903,Von Willebrand disease,Disease,20,16,7.54,,D68.0:E,All ages,Autosomal dominant|Autosomal recessive
+ORPHA:766,Hemolytic anemia due to red cell pyruvate kinase deficiency,Disease,15,13,7.38,,D55.2:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:159,Carnitine-acylcarnitine translocase deficiency,Disease,30,9,7.37,,E71.3:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:355,Gaucher disease,Disease,93,21,7.31,,E75.2:NTBT,All ages,Autosomal recessive
+ORPHA:48818,Aceruloplasminemia,Disease,39,10,7.25,,E83.1:NTBT,Adolescent|Adult,Autosomal recessive
+ORPHA:335,Congenital fibrinogen deficiency,Disease,26,8,7.2,,D68.2:NTBT,All ages,Autosomal dominant|Autosomal recessive
+ORPHA:859,Transcobalamin II deficiency,Disease,12,11,7.1,,D51.2:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:98434,Hereditary combined deficiency of vitamin K-dependent clotting factors,Disease,31,21,7.08,,D68.2:NTBT,Adolescent|Adult|Infancy|Neonatal,Autosomal recessive
+ORPHA:324575,Hyperinsulinism due to HNF1A deficiency,Disease,30,11,7.07,,E16.1:NTBT,Infancy|Neonatal,Autosomal dominant
+ORPHA:324,Fabry disease,Disease,76,11,7.04,,E75.2:NTBT,Adolescent|Adult|Childhood,X-linked dominant|X-linked recessive
+ORPHA:23,Argininosuccinic aciduria,Disease,51,13,7.03,,E72.2:NTBT,All ages,Autosomal recessive
+ORPHA:98870,Congenital dyserythropoietic anemia type III,Disease,20,15,7.02,,D64.4:NTBT,All ages,Autosomal dominant|Autosomal recessive
+ORPHA:331,Congenital factor XIII deficiency,Disease,26,20,6.995,,D68.2:NTBT,All ages,Autosomal recessive|Not applicable
+ORPHA:99845,Genetic recurrent myoglobinuria,Disease,32,13,6.985,,R82.1:NTBT,Childhood,Autosomal dominant|Autosomal recessive|Not applicable
+ORPHA:275761,Lysosomal acid lipase deficiency,Disease,49,15,6.93,,E75.5:NTBT,Adolescent|Adult|Childhood|Infancy|Neonatal,Autosomal recessive
+ORPHA:79101,Hyperprolinemia type 2,Disease,51,10,6.87,,E72.5:NTBT,All ages,Autosomal recessive
+ORPHA:289157,Hypocalcemic vitamin D-dependent rickets,Disease,46,9,6.87,,E83.3:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:1451,CINCA syndrome,Disease,44,10,6.87,,E85.0:NTBT,Infancy|Neonatal,Autosomal dominant|Not applicable
+ORPHA:2134,Atypical hemolytic uremic syndrome,Disease,13,8,6.85,,D59.3:NTBT,All ages,Autosomal dominant|Autosomal recessive|Not applicable
+ORPHA:325,Congenital factor II deficiency,Disease,19,18,6.77,,D68.2:NTBT,All ages,Autosomal recessive
+ORPHA:264580,Glycogen storage disease due to liver phosphorylase kinase deficiency,Disease,51,16,6.755,,E74.0:NTBT,Childhood,Autosomal recessive|X-linked recessive
+ORPHA:457077,TAFRO syndrome,Disease,19,11,6.72,,M35.8:NTBT,Adolescent|Adult|Elderly,Not applicable
+ORPHA:905,Wilson disease,Disease,56,9,6.67,,E83.0:NTBT,Adolescent|Adult|Childhood|Elderly,Autosomal recessive
+ORPHA:328,Congenital factor X deficiency,Disease,19,17,6.625,,D68.2:NTBT,All ages,Autosomal recessive
+ORPHA:1830,Schimke immuno-osseous dysplasia,Disease,73,15,6.615,,Q77.7:NTBT,Antenatal|Infancy|Neonatal,Autosomal recessive
+ORPHA:93552,Pediatric systemic lupus erythematosus,Disease,53,12,6.57,,M32.0:NTBT|M32.1:NTBT|M32.8:NTBT|M32.9:NTBT,Adolescent|Childhood|Infancy|Neonatal,Not applicable
+ORPHA:71275,Rh deficiency syndrome,Disease,20,11,6.545,,D58.8:NTBT,No data available,Autosomal recessive
+ORPHA:300298,Severe congenital hypochromic anemia with ringed sideroblasts,Disease,20,10,6.52,,D64.0:NTBT,Infancy|Neonatal,Unknown
+ORPHA:209902,Hypercholesterolemia due to cholesterol 7alpha-hydroxylase deficiency,Disease,15,8,6.5,,E78.0:NTBT,Adult,Semi-dominant
+ORPHA:90362,Primary intestinal lymphangiectasia,Disease,34,18,6.42,,I89.0:NTBT,All ages,
+ORPHA:49566,Acquired purpura fulminans,Disease,25,13,6.39,,D65:NTBT,Adult|Childhood|Infancy|Neonatal,Not applicable
+ORPHA:664,Ornithine transcarbamylase deficiency,Disease,29,11,6.34,,E72.4:NTBT,All ages,X-linked recessive
+ORPHA:199343,EAST syndrome,Disease,26,7,6.3,,G40.4:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:157215,Hereditary hypophosphatemic rickets with hypercalciuria,Disease,21,7,6.3,,E83.3:NTBT,Childhood|Infancy,Autosomal dominant|Autosomal recessive
+ORPHA:348,"Fructose-1,6-bisphosphatase deficiency",Disease,34,14,6.295,,E74.1:NTBT,All ages,Autosomal recessive
+ORPHA:2133,Hemoglobin E disease,Disease,13,9,6.29,,D58.2:NTBT,All ages,Autosomal recessive
+ORPHA:90363,Secondary intestinal lymphangiectasia,Disease,40,22,6.285,,I89.0:NTBT,Adult|Elderly,
+ORPHA:2880,Phosphoenolpyruvate carboxykinase deficiency,Disease,22,13,6.215,,E74.4:NTBT,Infancy|Neonatal,Autosomal recessive|Mitochondrial inheritance
+ORPHA:36238,Staphylococcal necrotizing pneumonia,Disease,38,11,6.195,,J15.2:NTBT,Childhood,Not applicable
+ORPHA:101330,Porphyria cutanea tarda,Disease,39,14,6.12,,E80.1:E,Adult,Autosomal dominant|Multigenic/multifactorial
+ORPHA:79102,Thyrotoxic periodic paralysis,Disease,39,8,6.075,,G72.3:NTBT,Adult,Multigenic/multifactorial|Not applicable
+ORPHA:2203,Hyperlysinemia,Disease,57,11,6.05,,E72.3:NTBT,All ages,Autosomal recessive
+ORPHA:247585,Citrullinemia type II,Disease,46,11,5.96,,E72.2:NTBT,Adult,Autosomal recessive
+ORPHA:70472,"Congenital lactic acidosis, Saguenay-Lac-Saint-Jean type",Disease,45,7,5.95,,G31.8:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:3203,Overhydrated hereditary stomatocytosis,Disease,11,9,5.91,,D58.8:NTBT,Infancy|Neonatal,Autosomal dominant
+ORPHA:182050,MYH9-related syndromic thrombocytopenia,Disease,16,10,5.85,,D69.4:NTBT,Adolescent|Adult|Childhood|Infancy|Neonatal,Autosomal dominant
+ORPHA:3467,Hereditary xanthinuria,Disease,21,10,5.82,,E79.8:NTBT,All ages,Autosomal recessive
+ORPHA:327,Congenital factor VII deficiency,Disease,12,10,5.82,,D68.2:NTBT,All ages,Autosomal dominant|Autosomal recessive
+ORPHA:231222,Beta-thalassemia intermedia,Disease,36,11,5.815,,D56.1:NTBT,Childhood,Autosomal recessive
+ORPHA:111,Barth syndrome,Disease,40,12,5.81,,E71.1:NTBT,Antenatal|Childhood|Infancy|Neonatal,X-linked recessive
+ORPHA:90033,"Autoimmune hemolytic anemia, warm type",Disease,27,12,5.81,,D59.1:NTBT,All ages,Multigenic/multifactorial
+ORPHA:397,Giant cell arteritis,Disease,73,12,5.78,,M31.6:NTBT,Adult,Multigenic/multifactorial
+ORPHA:824,Primary myelofibrosis,Disease,35,22,5.7,,D47.4:NTBT,Adult,Not applicable
+ORPHA:2609,Isolated complex I deficiency,Disease,37,7,5.67,,G71.3:NTBT,All ages,Autosomal recessive|Mitochondrial inheritance|X-linked dominant
+ORPHA:276580,Autosomal dominant hyperinsulinism due to Kir6.2 deficiency,Disease,29,8,5.625,,E16.1:NTBT,Infancy|Neonatal,Autosomal dominant
+ORPHA:85443,AL amyloidosis,Disease,64,16,5.615,,E85.9:NTBT,Adult,Not applicable
+ORPHA:73224,Kidney tubulopathy-dilated cardiomyopathy syndrome,Disease,20,7,5.6,,N25.8:NTBT,Adolescent|Adult|Antenatal|Childhood|Infancy,Autosomal dominant
+ORPHA:2785,Osteopetrosis with renal tubular acidosis,Disease,60,14,5.595,,Q78.2:NTBT,Infancy|Neonatal,Autosomal recessive
+ORPHA:404454,Alacrimia-choreoathetosis-liver dysfunction syndrome,Disease,91,15,5.59,,E77.8:NTBT,Infancy|Neonatal,Autosomal recessive

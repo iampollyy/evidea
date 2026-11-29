@@ -1,0 +1,64 @@
+{
+  "sources": {
+    "orphadata_product4": {
+      "version": "1.3.42 / 4.1.8 [2025-03-03]",
+      "date": "2026-06-23 07:57:18"
+    },
+    "orphadata_product1": {
+      "version": "1.3.42 / 4.1.8 [2025-03-03]",
+      "date": "2026-06-23 07:53:50"
+    },
+    "orphadata_product9": {
+      "version": "1.3.42 / 4.1.8 [2025-03-03]",
+      "date": "2026-06-23 07:57:51"
+    },
+    "hpo": "hp/releases/2026-09-01"
+  },
+  "parameters": {
+    "top": 150,
+    "min_phenotypes": 10,
+    "min_lab": 2,
+    "min_lab_weight": 1.5,
+    "excluded_icd10_chapters": [
+      "A",
+      "B",
+      "O"
+    ],
+    "max_similarity": 0.8,
+    "allowed_types": [
+      "Biological anomaly",
+      "Clinical syndrome",
+      "Disease"
+    ],
+    "lab_roots": [
+      "HP:0001939",
+      "HP:0001871"
+    ]
+  },
+  "funnel": {
+    "annotated": 4357,
+    "allowed_type": 2426,
+    "enough_phenotypes": 2055,
+    "enough_lab_phenotypes": 720,
+    "has_icd10": 681,
+    "not_infection_or_pregnancy": 661,
+    "not_neonatal_only": 620,
+    "selected": 150
+  },
+  "candidates_with_exact_icd10": 48,
+  "selected_with_exact_icd10": 48,
+  "dropped_as_similar": [
+    {
+      "orpha_code": "168558",
+      "name": "46,XY difference of sex development-adrenal insufficiency due to CYP11A1 deficiency",
+      "similar_to": "289548",
+      "similarity": 1.0
+    },
+    {
+      "orpha_code": "276575",
+      "name": "Autosomal dominant hyperinsulinism due to SUR1 deficiency",
+      "similar_to": "324575",
+      "similarity": 0.819
+    }
+  ]
+}

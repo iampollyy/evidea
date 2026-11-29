@@ -1,0 +1,53 @@
+# EVIDEA ML
+
+Data preparation, training and explanations for the EVIDEA rare disease models.
+
+## Setup
+
+```bash
+cd ml
+python -m venv .venv
+.venv/Scripts/activate
+pip install -e .
+```
+
+## Step 1: disease selection
+
+Download the sources into `data/raw/` (not committed):
+
+```bash
+mkdir -p data/raw && cd data/raw
+curl -LO https://www.orphadata.com/data/xml/en_product1.xml
+curl -LO https://www.orphadata.com/data/xml/en_product4.xml
+curl -LO https://www.orphadata.com/data/xml/en_product9_ages.xml
+curl -LO https://purl.obolibrary.org/obo/hp.obo
+cd ../..
+python scripts/select_diseases.py
+```
+
+Filters, in order:
+
+| Filter | Rule |
+|---|---|
+| Disorder type | Disease, Clinical syndrome or Biological anomaly (malformation syndromes and groups are excluded) |
+| Phenotypes | at least 10 HPO annotations with a non-zero frequency |
+| Lab signal | at least 2 lab-detectable HPO terms (descendants of HP:0001939 or HP:0001871) with summed frequency of at least 1.5 |
+| ICD-10 | at least one validated ICD-10 mapping (E or NTBT), so MIMIC-IV patients can be labelled |
+| Chapter | not only infections (A, B) or pregnancy (O) |
+| Onset | not exclusively antenatal or neonatal (MIMIC-IV has adults only) |
+| Similarity | cosine similarity of frequency-weighted phenotype profiles below 0.8 to every already selected disease |
+
+Ranking: diseases with an exact ICD-10 code that no other Orphanet disorder uses come first, then by lab weight, then by phenotype count. The top 150 are kept.
+
+Outputs in `data/processed/`:
+
+| File | Content |
+|---|---|
+| `selected_diseases.csv` | selected diseases with ICD-10 codes, onset, inheritance |
+| `disease_phenotypes.csv` | disease to HPO term with frequency and lab flag |
+| `selection_report.json` | source versions, parameters, filter funnel, dropped duplicates |
+| `activate_selected_diseases.sql` | marks the selected diseases active in the EVIDEA database |
+
+## Data licences
+
+Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.
