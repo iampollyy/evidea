@@ -64,6 +64,22 @@ The script searches the Discharge Diagnosis section of every discharge note for 
 | `note_counts.csv` | patients and admissions per disease |
 | `note_summary.json` | totals and number of diseases with at least 1, 5, 10, 30, 100 patients |
 
+## Step 3: MIMIC-IV patients from ICD-10 codes
+
+Requires the MIMIC-IV `hosp` module (`diagnoses_icd`, `patients`). Tables can be `.csv.gz`, `.csv`, or a folder `<name>.csv/<name>.csv`:
+
+```bash
+python scripts/count_mimic_icd.py --hosp <path-to>/hosp
+```
+
+A patient is labelled with a disease when an ICD-10 code of the admission starts with an exact Orphanet ICD-10 code of that disease (`icd10_exact`), or when step 2 found the disease in the discharge note. Broader NTBT mappings are only reported, because those ICD codes also cover other diseases. ICD-9 admissions have no Orphanet mapping and can only be labelled from notes. Outputs in `data/mimic/` (gitignored):
+
+| File | Content |
+|---|---|
+| `cohort.csv` | patient, admission, disease, label source, gender, age |
+| `icd_counts.csv` | patients per disease by source: exact ICD, note, both, any, broad ICD |
+| `icd_summary.json` | totals, diseases with enough patients for validation (`--min-patients`, default 10) |
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.
