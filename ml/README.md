@@ -48,6 +48,22 @@ Outputs in `data/processed/`:
 | `selection_report.json` | source versions, parameters, filter funnel, dropped duplicates |
 | `activate_selected_diseases.sql` | marks the selected diseases active in the EVIDEA database |
 
+## Step 2: MIMIC-IV patients from discharge notes
+
+Requires the MIMIC-IV-Note module (credentialed PhysioNet access):
+
+```bash
+python scripts/count_mimic_notes.py --notes <path-to>/mimic-iv-note-deidentified-free-text-clinical-notes-2.2/note
+```
+
+The script searches the Discharge Diagnosis section of every discharge note for the names and synonyms of the selected diseases (from `en_product1.xml`). Terms shorter than 6 characters, single-word acronyms and terms shared by several selected diseases are not counted. Outputs go to `data/mimic/` (gitignored):
+
+| File | Content |
+|---|---|
+| `note_matches.csv` | note, patient, admission and matched disease |
+| `note_counts.csv` | patients and admissions per disease |
+| `note_summary.json` | totals and number of diseases with at least 1, 5, 10, 30, 100 patients |
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.

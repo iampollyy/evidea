@@ -99,6 +99,15 @@ def read_icd10(path: Path) -> dict[str, dict[str, str]]:
     return result
 
 
+def read_synonyms(path: Path) -> dict[str, list[str]]:
+    result: dict[str, list[str]] = {}
+    for element in _disorders(path):
+        names = [_text(element, "Name")]
+        names += [(item.text or "").strip() for item in element.iter("Synonym")]
+        result[_text(element, "OrphaCode")] = [name for name in names if name]
+    return result
+
+
 def read_natural_history(path: Path) -> dict[str, tuple[list[str], list[str]]]:
     result: dict[str, tuple[list[str], list[str]]] = {}
     for element in _disorders(path):
