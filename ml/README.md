@@ -80,6 +80,23 @@ A patient is labelled with a disease when an ICD-10 code of the admission starts
 | `icd_counts.csv` | patients per disease by source: exact ICD, note, both, any, broad ICD |
 | `icd_summary.json` | totals, diseases with enough patients for validation (`--min-patients`, default 10) |
 
+## Step 4: lab events for the cohort
+
+Requires `labevents` and `d_labitems` from the MIMIC-IV `hosp` module and `cohort.csv` from step 3:
+
+```bash
+python scripts/extract_mimic_labs.py --hosp <path-to>/hosp
+```
+
+One streaming pass over `labevents` keeps the events of every labelled patient and of a random control sample of unlabelled patients with at least one ICD-10 coded admission, so that cases and controls come from the same inpatient population (`--controls`, default 10000, `--seed`, default 42). Events without a value are dropped, free-text comments are not copied. Outputs in `data/mimic/` (gitignored):
+
+| File | Content |
+|---|---|
+| `controls.csv` | control patients |
+| `labs.csv.gz` | patient, admission, item, time, value, unit, reference range, abnormal flag |
+| `lab_items.csv` | every lab item with label, numeric share and coverage among cases and controls |
+| `labs_summary.json` | row counts, patients with labs, number of items by case coverage |
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.
