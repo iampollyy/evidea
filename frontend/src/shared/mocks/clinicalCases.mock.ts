@@ -8,7 +8,7 @@ export const clinicalCasesMock: ClinicalCaseOption[] = [
     updatedAt: '2026-11-12',
     hasHistory: true,
     labTestsCount: 4,
-    status: 'approved',
+    status: 'analyzed',
   },
   {
     id: 'case-0138',
@@ -17,7 +17,7 @@ export const clinicalCasesMock: ClinicalCaseOption[] = [
     updatedAt: '2026-11-10',
     hasHistory: true,
     labTestsCount: 6,
-    status: 'dismissed',
+    status: 'failed',
   },
   {
     id: 'case-0129',
@@ -26,7 +26,7 @@ export const clinicalCasesMock: ClinicalCaseOption[] = [
     updatedAt: '2026-09-04',
     hasHistory: true,
     labTestsCount: 3,
-    status: 'noCase',
+    status: 'inProgress',
   },
   {
     id: 'case-0124',
@@ -35,6 +35,6 @@ export const clinicalCasesMock: ClinicalCaseOption[] = [
     updatedAt: '2026-06-03',
     hasHistory: true,
     labTestsCount: 2,
-    status: 'noCase',
+    status: 'notAnalyzed',
   },
 ];

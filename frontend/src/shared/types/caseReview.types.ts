@@ -19,17 +19,21 @@ export interface CaseDetail {
 
 export interface CaseReviewData {
   patient: PatientBannerPatient | null;
+  patientName: string;
   anamnesis: AnamnesisValues | null;
   labTests: CaseLabTest[];
   hasVitalSigns: boolean;
   isLoading: boolean;
   error: string | null;
   onRetry: () => void;
+  isSubmitting: boolean;
+  submitError: string | null;
+  onSubmit: () => void;
 }
 
 export interface CaseReviewPageProps {
   patientId: string;
   caseId: string;
   onBack: () => void;
-  onSubmit?: () => void;
+  onRunCreated: (runId: string) => void;
 }

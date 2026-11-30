@@ -124,13 +124,13 @@
   font-weight: 400;
 }
 
-.dismissed {
+.failed {
   --badge-color: var(--ev-color-red-675);
   --badge-surface: var(--ev-color-red-090);
   --badge-border: var(--ev-color-red-130);
 }
 
-.noCase {
+.notAnalyzed {
   --badge-color: var(--ev-color-text-diagnostic-muted);
   --badge-surface: var(--ev-color-surface-canvas-diagnostic);
   --badge-border: var(--ev-color-neutral-110);

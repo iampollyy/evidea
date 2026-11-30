@@ -5,9 +5,10 @@ export const CLINICAL_CASE_STATUSES: Record<
   ClinicalCaseStatus,
   { label: string; variant: BadgeVariant }
 > = {
-  approved: { label: 'Approved', variant: 'success' },
-  dismissed: { label: 'Dismissed', variant: 'error' },
-  noCase: { label: 'No case', variant: 'neutral' },
+  analyzed: { label: 'Analyzed', variant: 'success' },
+  inProgress: { label: 'In progress', variant: 'info' },
+  failed: { label: 'Failed', variant: 'error' },
+  notAnalyzed: { label: 'Not analyzed', variant: 'neutral' },
 };
 
 export const CLINICAL_CASE_COLUMNS = [

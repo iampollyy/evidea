@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { getCase } from '@/api/cases';
 import { getPatient } from '@/api/patients';
+import { createPredictionRun } from '@/api/predictions';
 import { CASE_REVIEW_MISMATCH_ERROR } from '@/constants/caseReview.constants';
 import type { CaseDetail, CaseReviewData } from '@/shared/types/caseReview.types';
 import type { PatientDetail } from '@/shared/types/patients.types';
@@ -16,9 +17,15 @@ interface LoadedCaseReview {
   error: string | null;
 }
 
-export function useCaseReview(patientId: string, caseId: string): CaseReviewData {
+export function useCaseReview(
+  patientId: string,
+  caseId: string,
+  onRunCreated: (runId: string) => void,
+): CaseReviewData {
   const [refreshKey, setRefreshKey] = useState(0);
   const [loaded, setLoaded] = useState<LoadedCaseReview | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,13 +52,28 @@ export function useCaseReview(patientId: string, caseId: string): CaseReviewData
   const patient = isCurrent ? loaded.patient : null;
   const clinicalCase = isCurrent ? loaded.clinicalCase : null;
 
+  const submit = async () => {
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      onRunCreated(await createPredictionRun(caseId));
+    } catch (error) {
+      setSubmitError(getErrorMessage(error));
+      setIsSubmitting(false);
+    }
+  };
+
   return {
     patient: patient && toBannerPatient(patient),
+    patientName: patient ? `${patient.name} ${patient.surname}` : '',
     anamnesis: clinicalCase?.anamnesis ?? null,
     labTests: clinicalCase ? toCaseLabTests(clinicalCase.labReports) : [],
     hasVitalSigns: (clinicalCase?.vitalSigns.length ?? 0) > 0,
     isLoading: !isCurrent,
     error: isCurrent ? loaded.error : null,
     onRetry: () => setRefreshKey((key) => key + 1),
+    isSubmitting,
+    submitError,
+    onSubmit: () => void submit(),
   };
 }

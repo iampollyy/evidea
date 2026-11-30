@@ -6,14 +6,23 @@ import { CaseReviewPage } from '@/pages/CaseReviewPage/CaseReviewPage';
 import { DoctorDashboardPage } from '@/pages/DoctorDashboardPage/DoctorDashboardPage';
 import { HomePage } from '@/pages/HomePage/HomePage';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
+import { NewCasePage } from '@/pages/NewCasePage/NewCasePage';
 import { PatientProfilePage } from '@/pages/PatientProfilePage/PatientProfilePage';
+import { PredictionRunPage } from '@/pages/PredictionRunPage/PredictionRunPage';
 import { SetPasswordPage } from '@/pages/SetPasswordPage/SetPasswordPage';
 import type { CurrentUser } from '@/shared/types/auth.types';
 import type { LoginLocationState } from '@/shared/types/routes.types';
 import { useAppDispatch } from '@/store/hooks';
 import { userSet } from '@/store/sessionSlice';
 import { isPatientProfileTab } from '@/utils/patientProfile';
-import { HOME_PATH_BY_ROLE, patientProfilePath, ROUTES } from './paths';
+import {
+  caseReviewPath,
+  HOME_PATH_BY_ROLE,
+  newCasePath,
+  patientProfilePath,
+  predictionRunPath,
+  ROUTES,
+} from './paths';
 
 export function LoginRoute() {
   const location = useLocation();
@@ -77,6 +86,36 @@ export function CaseReviewRoute() {
       patientId={patientId}
       caseId={caseId}
       onBack={() => navigate(patientProfilePath(patientId, 'diagnostics'))}
+      onRunCreated={(runId) => navigate(predictionRunPath(patientId, caseId, runId))}
+    />
+  );
+}
+
+export function NewCaseRoute() {
+  const { patientId = '' } = useParams();
+  const navigate = useNavigate();
+
+  return (
+    <NewCasePage
+      key={patientId}
+      patientId={patientId}
+      onCancel={() => navigate(patientProfilePath(patientId))}
+      onCreated={(caseId) => navigate(caseReviewPath(patientId, caseId), { replace: true })}
+    />
+  );
+}
+
+export function PredictionRunRoute() {
+  const { patientId = '', caseId = '', runId = '' } = useParams();
+  const navigate = useNavigate();
+
+  return (
+    <PredictionRunPage
+      key={runId}
+      patientId={patientId}
+      runId={runId}
+      onBack={() => navigate(caseReviewPath(patientId, caseId))}
+      onRunCreated={(nextRunId) => navigate(predictionRunPath(patientId, caseId, nextRunId))}
     />
   );
 }
@@ -104,6 +143,8 @@ export function PatientProfileRoute() {
         event.preventDefault();
         navigate(ROUTES.doctor.dashboard);
       }}
+      onNewCase={() => navigate(newCasePath(patientId))}
+      onCaseSelect={(caseId) => navigate(caseReviewPath(patientId, caseId))}
     />
   );
 }

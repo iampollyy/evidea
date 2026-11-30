@@ -1,3 +1,5 @@
+import type { RunStatus } from './predictions.types';
+
 export interface VitalSignsValues {
   weightKg: number | null;
   systolicBpMmhg: number | null;
@@ -24,3 +26,40 @@ export interface AnamnesisValues {
 }
 
 export type AnamnesisFormValues = Record<keyof AnamnesisValues, string>;
+
+export type LabValue = boolean | number | string;
+
+export interface LabAnalyte {
+  id: string;
+  code: string;
+  name: string;
+  unit: string | null;
+}
+
+export interface LabReportResult {
+  id: string;
+  analyte: LabAnalyte;
+  value: LabValue;
+}
+
+export interface LabReport {
+  id: string;
+  panelName: string;
+  collectedAt: string;
+  results: LabReportResult[];
+}
+
+export interface CaseSummary {
+  id: string;
+  patientId: string;
+  createdAt: string;
+  updatedAt: string;
+  chiefComplaint: string;
+  labReportCount: number;
+  latestRunStatus: RunStatus | null;
+}
+
+export interface CaseCreateInput {
+  anamnesis: AnamnesisValues;
+  vitalSigns: VitalSignsValues | null;
+}
