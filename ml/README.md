@@ -97,6 +97,26 @@ One streaming pass over `labevents` keeps the events of every labelled patient a
 | `lab_items.csv` | every lab item with label, numeric share and coverage among cases and controls |
 | `labs_summary.json` | row counts, patients with labs, number of items by case coverage |
 
+## Step 5: admission features
+
+```bash
+python scripts/build_features.py --hosp <path-to>/hosp
+```
+
+One row per patient. For a labelled patient it is the earliest labelled admission with lab results, for a control patient a random ICD-10 coded admission (`--seed`). The labels are every selected disease the patient was ever labelled with. Only lab results that belong to the admission are used.
+
+Lab items are kept when they are numeric (`--numeric`, default 0.9) and present in at least half of cases and of controls (`--coverage`, default 0.5). Hemolysis, lipemia and icterus indices are excluded, because they describe the sample, not the patient. Each item gives its first, last, minimum and maximum value in the admission; missing values stay empty. Whether a test was ordered is not a feature. Gender and age at the first lab of the admission are added.
+
+Outputs in `data/mimic/` (gitignored):
+
+| File | Content |
+|---|---|
+| `features.csv` | patient, admission, labels, label sources, `admission_icd10`, gender, age, lab features |
+| `feature_items.csv` | lab items used as features |
+| `features_summary.json` | counts, patients per disease |
+
+`admission_icd10` marks admissions coded with ICD-10. Model quality is also reported on these admissions only, because lab practice changed between the ICD-9 and ICD-10 years and controls come only from ICD-10 years.
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.
