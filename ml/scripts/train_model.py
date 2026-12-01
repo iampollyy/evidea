@@ -11,8 +11,9 @@ import joblib
 import numpy as np
 import sklearn
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.metrics import average_precision_score, roc_auc_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from evidea_ml.dataset import load_features
 
@@ -29,12 +30,25 @@ def make_model(seed: int) -> HistGradientBoostingClassifier:
     )
 
 
-def disease_metrics(y: np.ndarray, scores: np.ndarray) -> dict[str, float]:
+def make_calibrator() -> LogisticRegression:
+    return LogisticRegression(C=1e6)
+
+
+def logit(scores: np.ndarray) -> np.ndarray:
+    clipped = np.clip(scores, 1e-6, 1 - 1e-6)
+    return np.log(clipped / (1 - clipped))
+
+
+def disease_metrics(y: np.ndarray, scores: np.ndarray, calibrated: np.ndarray) -> dict[str, float]:
     return {
         "patients": int(y.sum()),
         "prevalence": round(float(y.mean()), 4),
         "roc_auc": round(float(roc_auc_score(y, scores)), 3),
         "average_precision": round(float(average_precision_score(y, scores)), 3),
+        "mean_score": round(float(scores.mean()), 4),
+        "mean_calibrated": round(float(calibrated.mean()), 4),
+        "brier": round(float(brier_score_loss(y, scores)), 4),
+        "brier_calibrated": round(float(brier_score_loss(y, calibrated)), 4),
     }
 
 
@@ -52,19 +66,26 @@ def ranking(scores: np.ndarray, truth: list[set[int]], rows: np.ndarray) -> dict
     }
 
 
-def evaluate(y: np.ndarray, scores: np.ndarray, truth: list[set[int]], mask: np.ndarray,
-             diseases: list[str], names: dict[str, str]) -> dict:
+def evaluate(y: np.ndarray, scores: np.ndarray, calibrated: np.ndarray, truth: list[set[int]],
+             mask: np.ndarray, diseases: list[str], names: dict[str, str]) -> dict:
     per_disease = {}
     for index, disease in enumerate(diseases):
         if y[mask, index].sum() >= 2:
             per_disease[disease] = {"name": names.get(disease, ""),
-                                    **disease_metrics(y[mask, index], scores[mask, index])}
+                                    **disease_metrics(y[mask, index], scores[mask, index],
+                                                    calibrated[mask, index])}
     case_rows = np.flatnonzero(mask & (y.sum(axis=1) > 0))
+
+    def macro(key: str, digits: int = 3) -> float:
+        return round(float(np.mean([m[key] for m in per_disease.values()])), digits)
+
     return {
-        "macro_roc_auc": round(float(np.mean([m["roc_auc"] for m in per_disease.values()])), 3),
-        "macro_average_precision": round(
-            float(np.mean([m["average_precision"] for m in per_disease.values()])), 3),
+        "macro_roc_auc": macro("roc_auc"),
+        "macro_average_precision": macro("average_precision"),
+        "macro_brier": macro("brier", 4),
+        "macro_brier_calibrated": macro("brier_calibrated", 4),
         "ranking_among_cases": ranking(scores, truth, case_rows),
+        "ranking_among_cases_calibrated": ranking(calibrated, truth, case_rows),
         "diseases": per_disease,
     }
 
@@ -103,10 +124,22 @@ def main() -> None:
             scores[test, index] = model.predict_proba(data.x[test])[:, 1]
         print(f"fold {fold}/{args.folds} done, {round(time.monotonic() - started)}s", flush=True)
 
+    logits = logit(scores)
+    calibration_folds = StratifiedKFold(n_splits=args.folds, shuffle=True, random_state=args.seed)
+    calibrated = np.column_stack([
+        cross_val_predict(make_calibrator(), logits[:, [index]], y[:, index],
+                          cv=calibration_folds, method="predict_proba")[:, 1]
+        for index in range(len(diseases))
+    ])
+    calibrators = {}
+    for index, disease in enumerate(diseases):
+        fitted = make_calibrator().fit(logits[:, [index]], y[:, index])
+        calibrators[disease] = (float(fitted.coef_[0, 0]), float(fitted.intercept_[0]))
+
     everyone = np.ones(len(data.subjects), dtype=bool)
     metrics = {
-        "all": evaluate(y, scores, truth, everyone, diseases, names),
-        "icd10_admissions": evaluate(y, scores, truth, data.icd10, diseases, names),
+        "all": evaluate(y, scores, calibrated, truth, everyone, diseases, names),
+        "icd10_admissions": evaluate(y, scores, calibrated, truth, data.icd10, diseases, names),
     }
 
     models = {disease: make_model(args.seed).fit(data.x, y[:, index])
@@ -115,9 +148,12 @@ def main() -> None:
     trained_at = datetime.now(UTC).isoformat(timespec="seconds")
     joblib.dump(
         {"features": data.features, "diseases": diseases, "names": {d: names.get(d, "") for d in diseases},
-         "models": models, "trained_at": trained_at, "sklearn": sklearn.__version__},
+         "models": models, "calibration": calibrators, "trained_at": trained_at,
+         "sklearn": sklearn.__version__},
         args.out / "model.joblib",
     )
+    np.savez_compressed(args.out / "oof_scores.npz", diseases=np.array(diseases), y=y,
+                        scores=scores, calibrated=calibrated, icd10=data.icd10)
     report = {
         "trained_at": trained_at,
         "rows": len(data.subjects),
@@ -133,16 +169,19 @@ def main() -> None:
 
     with (args.out / "metrics_by_disease.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["orpha_code", "name", "subset", "patients", "prevalence", "roc_auc",
-                         "average_precision"])
+        columns = ["patients", "prevalence", "roc_auc", "average_precision", "mean_score",
+                   "mean_calibrated", "brier", "brier_calibrated"]
+        writer.writerow(["orpha_code", "name", "subset", *columns])
         for subset, result in metrics.items():
             for disease, m in result["diseases"].items():
-                writer.writerow([disease, m["name"], subset, m["patients"], m["prevalence"],
-                                 m["roc_auc"], m["average_precision"]])
+                writer.writerow([disease, m["name"], subset, *(m[c] for c in columns)])
 
     for subset, result in metrics.items():
         print(f"\n{subset}: macro ROC AUC {result['macro_roc_auc']}, "
-              f"macro AP {result['macro_average_precision']}, ranking {result['ranking_among_cases']}")
+              f"macro AP {result['macro_average_precision']}, "
+              f"Brier {result['macro_brier']} -> {result['macro_brier_calibrated']}, "
+              f"ranking {result['ranking_among_cases']}, "
+              f"calibrated ranking {result['ranking_among_cases_calibrated']}")
     print(f"\n{'patients':>8} {'auc_all':>7} {'auc_icd10':>9} {'ap_all':>6} {'ap_icd10':>8}")
     for disease in diseases:
         a = metrics["all"]["diseases"].get(disease, {})

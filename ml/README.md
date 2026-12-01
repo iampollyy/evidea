@@ -125,21 +125,26 @@ python scripts/train_model.py
 
 One gradient boosting classifier (`HistGradientBoostingClassifier`, balanced class weights, missing values handled natively) per disease with at least `--min-patients` (default 15) patients, trained one-vs-rest against all other patients. Quality is measured with stratified `--folds`-fold cross-validation (default 5); every patient is scored by models that did not see them. The final models are then trained on all rows.
 
+Balanced class weights make the raw scores much higher than the real share of patients with the disease, and the scores of different diseases are not comparable. Each disease therefore gets a Platt calibration: a logistic regression from the out-of-fold log-odds to the label. Its quality is measured with a nested cross-validation of the calibration itself, the stored calibration is then fitted on all out-of-fold scores. Calibrated scores are probabilities for the training population (inpatients, about a quarter of them with one of the diseases), not for the general population.
+
 Metrics are reported for all patients and for ICD-10 coded admissions only:
 
 | Metric | Meaning |
 |---|---|
 | ROC AUC | how well a disease model separates its patients from everyone else, 0.5 is chance |
 | Average precision | precision over recall; compare with the disease prevalence, which is the chance level |
-| top-k | share of labelled patients whose true disease is among the k highest scored diseases |
+| top-k | share of labelled patients whose true disease is among the k highest scored diseases, for raw and calibrated scores |
+| Brier score | mean squared error of the score as a probability, lower is better; raw and calibrated |
+| mean score | mean raw and calibrated score; a calibrated model is close to the prevalence |
 
 Outputs in `artifacts/` (gitignored):
 
 | File | Content |
 |---|---|
-| `model.joblib` | feature names, diseases and one fitted model per disease |
+| `model.joblib` | feature names, diseases, one fitted model and its calibration (slope, intercept) per disease |
 | `metrics.json` | parameters and cross-validated metrics for both subsets |
 | `metrics_by_disease.csv` | per-disease metrics for both subsets |
+| `oof_scores.npz` | out-of-fold raw and calibrated scores with labels, for further analysis without retraining |
 
 ## Step 7: lab mapping to the EVIDEA catalogue
 
@@ -168,7 +173,7 @@ Renames the lab features from MIMIC-IV item ids to EVIDEA analyte codes (`51222_
 
 | File | Content |
 |---|---|
-| `evidea_model.joblib` | name, version, scikit-learn version, feature names, unit of every lab code, one model per disease |
+| `evidea_model.joblib` | name, version, scikit-learn version, feature names, unit of every lab code, one model and its calibration per disease |
 | `register_model.sql` | adds the model to `model_versions` with its ICD-10 subset metrics and makes it the active model; adds or activates every disease the model scores, with name, ICD-10 code and inheritance from `selected_diseases.csv` |
 
 Apply it as the database owner after `demo_seed.sql`, which activates the demo stub again:
@@ -183,7 +188,7 @@ The worker uses the model when `MODEL_PATH` points to `evidea_model.joblib`, oth
 
 At prediction time the worker takes the lab results of the case collected within 7 days before the most recent one, because the model was trained on a single admission. Values with a unit other than the catalogue unit are ignored. A case without such lab results is reported as unsupported. Only active diseases that the model knows are scored.
 
-Every hypothesis gets a SHAP explanation (exact TreeSHAP, `shap.TreeExplainer`) in log-odds. The four features of an analyte (first, last, min, max) are summed into one contribution and shown with the last value in the window; age and sex are listed separately. Contributions of analytes that were not measured are summed into `missingLabsShapValue`, so `baseValue` plus all contributions equals the model output. The summary names the three values that raise the score most.
+The score of a hypothesis is the calibrated probability. Every hypothesis gets a SHAP explanation (exact TreeSHAP, `shap.TreeExplainer`) in calibrated log-odds: calibration is linear in log-odds, so the contributions are scaled by its slope. The four features of an analyte (first, last, min, max) are summed into one contribution and shown with the last value in the window; age and sex are listed separately. Contributions of analytes that were not measured are summed into `missingLabsShapValue`, so `baseValue` plus all contributions equals the model output. The summary names the three values that raise the score most.
 
 ## Data licences
 

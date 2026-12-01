@@ -83,6 +83,7 @@ class TrainedModel:
         self.features: list[str] = artifact["features"]
         self.units: dict[str, str] = artifact["units"]
         self.models: dict[str, Any] = artifact["models"]
+        self.calibration: dict[str, tuple[float, float]] = artifact["calibration"]
         self.explainers = {code: shap.TreeExplainer(model) for code, model in self.models.items()}
         self.top_k = top_k
         self.window = window
@@ -96,7 +97,7 @@ class TrainedModel:
         row = feature_row(snapshot, self.features, self.units, self.window)
         scored = sorted(
             (
-                (float(self.models[candidate.orpha_code].predict_proba(row)[0, 1]), candidate)
+                (self.calibrated_score(candidate.orpha_code, row), candidate)
                 for candidate in candidates
                 if candidate.orpha_code in self.models
             ),
@@ -111,11 +112,18 @@ class TrainedModel:
             for score, candidate in scored[: self.top_k]
         ]
 
+    def calibrated_score(self, orpha_code: str, row: np.ndarray) -> float:
+        slope, intercept = self.calibration[orpha_code]
+        log_odds = slope * float(self.models[orpha_code].decision_function(row)[0]) + intercept
+        return 1.0 / (1.0 + math.exp(-log_odds))
+
     def explain(
         self, snapshot: Mapping[str, Any], row: np.ndarray, candidate: Candidate
     ) -> Explanation:
         explainer = self.explainers[candidate.orpha_code]
-        contributions = dict(zip(self.features, explainer.shap_values(row)[0], strict=True))
+        slope, intercept = self.calibration[candidate.orpha_code]
+        contributions = dict(zip(self.features, slope * explainer.shap_values(row)[0], strict=True))
+        base = slope * float(np.ravel(explainer.expected_value)[0]) + intercept
         series = window_series(snapshot.get("lab_input"), self.units, self.window)
         names = {
             str(item.get("code")): str(item.get("name") or item.get("code"))
@@ -162,7 +170,7 @@ class TrainedModel:
             data={
                 "labFeatures": lab_features,
                 "textFeatures": text_features,
-                "baseValue": round(float(np.ravel(explainer.expected_value)[0]), 4),
+                "baseValue": round(base, 4),
                 "missingLabsShapValue": missing,
                 "scale": "log-odds",
                 "disclaimer": DISCLAIMER,

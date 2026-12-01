@@ -79,6 +79,7 @@ def artifact(tmp_path: Path) -> Path:
             "features": FEATURES,
             "units": UNITS,
             "models": models,
+            "calibration": {"ORPHA:1": (0.5, -2.0), "ORPHA:2": (0.8, -1.0)},
         },
         path,
     )
@@ -141,6 +142,15 @@ def test_explanation_shows_lowering_values_and_leaves_them_out_of_the_summary(
     assert explanation.data["labFeatures"][0]["shapValue"] < 0
     assert explanation.summary is not None
     assert "HGB" not in explanation.summary
+
+
+def test_score_is_calibrated_with_the_stored_platt_parameters(artifact: Path) -> None:
+    model = TrainedModel(artifact)
+    candidate = Candidate(uuid4(), "ORPHA:2", "High hemoglobin disease")
+    data = snapshot([lab("HGB", 15.0, 27)])
+    [result] = model.predict(data, [candidate])
+    raw = model.models["ORPHA:2"].decision_function(feature_row(data, FEATURES, UNITS))[0]
+    assert result.score == pytest.approx(1 / (1 + math.exp(-(0.8 * raw - 1.0))), abs=1e-6)
 
 
 def test_trained_model_needs_a_lab_in_the_window(artifact: Path) -> None:
