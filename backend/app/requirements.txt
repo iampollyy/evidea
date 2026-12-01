@@ -13,3 +13,4 @@ pwdlib[argon2]==0.4.2
 numpy==2.5.5
 scikit-learn==1.9.1
 joblib==1.6.0
+shap==0.54.1

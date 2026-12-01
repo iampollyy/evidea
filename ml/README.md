@@ -183,6 +183,8 @@ The worker uses the model when `MODEL_PATH` points to `evidea_model.joblib`, oth
 
 At prediction time the worker takes the lab results of the case collected within 7 days before the most recent one, because the model was trained on a single admission. Values with a unit other than the catalogue unit are ignored. A case without such lab results is reported as unsupported. Only active diseases that the model knows are scored.
 
+Every hypothesis gets a SHAP explanation (exact TreeSHAP, `shap.TreeExplainer`) in log-odds. The four features of an analyte (first, last, min, max) are summed into one contribution and shown with the last value in the window; age and sex are listed separately. Contributions of analytes that were not measured are summed into `missingLabsShapValue`, so `baseValue` plus all contributions equals the model output. The summary names the three values that raise the score most.
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.

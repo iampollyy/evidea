@@ -96,6 +96,53 @@ def test_trained_model_ranks_known_candidates(artifact: Path) -> None:
     assert all(0 <= r.score <= 1 for r in results)
 
 
+def test_explanation_adds_up_to_the_model_output(artifact: Path) -> None:
+    model = TrainedModel(artifact)
+    candidate = Candidate(uuid4(), "ORPHA:1", "Low hemoglobin disease")
+    data = snapshot([lab("HGB", 12.5, 21), lab("HGB", 9.0, 27), lab("CK", 900, 27, "U/L")])
+    [result] = model.predict(data, [candidate])
+    [explanation] = result.explanations
+    assert explanation.method == "shap"
+    [hgb] = explanation.data["labFeatures"]
+    assert hgb == {"analyte": "HGB", "value": 9.0, "unit": "g/dL", "shapValue": hgb["shapValue"]}
+    tokens = [f["token"] for f in explanation.data["textFeatures"]]
+    assert tokens == ["Age 40", "Sex male"]
+    total = explanation.data["baseValue"] + sum(
+        f["shapValue"] for f in [hgb, *explanation.data["textFeatures"]]
+    )
+    log_odds = math.log(result.score / (1 - result.score))
+    assert total == pytest.approx(log_odds, abs=1e-3)
+    assert explanation.data["missingLabsShapValue"] == pytest.approx(0, abs=1e-3)
+    assert explanation.summary is not None
+    assert "Low hemoglobin disease" in explanation.summary
+
+
+def test_missing_labs_contribution_completes_the_sum(artifact: Path) -> None:
+    model = TrainedModel(artifact)
+    candidate = Candidate(uuid4(), "ORPHA:1", "Low hemoglobin disease")
+    [result] = model.predict(snapshot([lab("INR", 1.1, 27, None)]), [candidate])
+    data = result.explanations[0].data
+    assert data["labFeatures"] == [{"analyte": "INR", "value": 1.1, "unit": None, "shapValue": 0.0}]
+    total = (
+        data["baseValue"]
+        + data["missingLabsShapValue"]
+        + sum(f["shapValue"] for f in data["textFeatures"])
+    )
+    assert total == pytest.approx(math.log(result.score / (1 - result.score)), abs=1e-3)
+
+
+def test_explanation_shows_lowering_values_and_leaves_them_out_of_the_summary(
+    artifact: Path,
+) -> None:
+    model = TrainedModel(artifact)
+    candidate = Candidate(uuid4(), "ORPHA:1", "Low hemoglobin disease")
+    [result] = model.predict(snapshot([lab("HGB", 16.5, 27)]), [candidate])
+    [explanation] = result.explanations
+    assert explanation.data["labFeatures"][0]["shapValue"] < 0
+    assert explanation.summary is not None
+    assert "HGB" not in explanation.summary
+
+
 def test_trained_model_needs_a_lab_in_the_window(artifact: Path) -> None:
     model = TrainedModel(artifact)
     assert not model.supports(snapshot([lab("CK", 900, 27, "U/L")]))

@@ -6,11 +6,13 @@ from typing import Any
 
 import joblib
 import numpy as np
+import shap
 import sklearn
 
-from evidea.modules.predictions.inference import Candidate, ScoredDisease
+from evidea.modules.predictions.inference import DISCLAIMER, Candidate, Explanation, ScoredDisease
 
 LAB_WINDOW = timedelta(days=7)
+STATS = ("first", "last", "min", "max")
 
 
 def _collected_at(value: object) -> datetime | None:
@@ -54,10 +56,10 @@ def feature_row(
     values: dict[str, float] = {}
     for code, series in window_series(snapshot.get("lab_input"), units, window).items():
         values |= {
-            f"{code}_first": series[0],
-            f"{code}_last": series[-1],
-            f"{code}_min": min(series),
-            f"{code}_max": max(series),
+            f"{code}_{stat}": value
+            for stat, value in zip(
+                STATS, (series[0], series[-1], min(series), max(series)), strict=True
+            )
         }
     demographics = snapshot.get("demographics") or {}
     sex = demographics.get("sex")
@@ -81,6 +83,7 @@ class TrainedModel:
         self.features: list[str] = artifact["features"]
         self.units: dict[str, str] = artifact["units"]
         self.models: dict[str, Any] = artifact["models"]
+        self.explainers = {code: shap.TreeExplainer(model) for code, model in self.models.items()}
         self.top_k = top_k
         self.window = window
 
@@ -100,6 +103,69 @@ class TrainedModel:
             key=lambda pair: (-pair[0], pair[1].orpha_code),
         )
         return [
-            ScoredDisease(disease_id=candidate.disease_id, score=round(score, 6))
+            ScoredDisease(
+                disease_id=candidate.disease_id,
+                score=round(score, 6),
+                explanations=[self.explain(snapshot, row, candidate)],
+            )
             for score, candidate in scored[: self.top_k]
         ]
+
+    def explain(
+        self, snapshot: Mapping[str, Any], row: np.ndarray, candidate: Candidate
+    ) -> Explanation:
+        explainer = self.explainers[candidate.orpha_code]
+        contributions = dict(zip(self.features, explainer.shap_values(row)[0], strict=True))
+        series = window_series(snapshot.get("lab_input"), self.units, self.window)
+        names = {
+            str(item.get("code")): str(item.get("name") or item.get("code"))
+            for item in snapshot.get("lab_input") or []
+            if isinstance(item, Mapping)
+        }
+        labs = sorted(
+            (
+                (
+                    names.get(code, code),
+                    values[-1],
+                    self.units[code] or None,
+                    round(sum(float(contributions.get(f"{code}_{s}", 0.0)) for s in STATS), 4),
+                )
+                for code, values in series.items()
+            ),
+            key=lambda lab: -abs(lab[3]),
+        )
+        demographics = snapshot.get("demographics") or {}
+        clinical = [
+            (label, round(float(contributions[feature]), 4))
+            for feature, label in (
+                ("age", f"Age {demographics.get('age_years')}"),
+                ("gender_male", f"Sex {demographics.get('sex')}"),
+            )
+            if feature in contributions
+        ]
+        lab_features = [
+            {"analyte": name, "value": value, "unit": unit, "shapValue": contribution}
+            for name, value, unit, contribution in labs
+        ]
+        text_features = [{"token": token, "shapValue": value} for token, value in clinical]
+        shown = sum(lab[3] for lab in labs) + sum(value for _, value in clinical)
+        missing = round(float(sum(contributions.values())) - shown, 4)
+        ranked = sorted([(lab[0], lab[3]) for lab in labs] + clinical, key=lambda f: -f[1])
+        raising = [label for label, value in ranked if value > 0][:3]
+        summary = (
+            f"Largest contributions towards {candidate.name}: {', '.join(raising)}."
+            if raising
+            else f"No measured value raised the score of {candidate.name}."
+        )
+        return Explanation(
+            method="shap",
+            data={
+                "labFeatures": lab_features,
+                "textFeatures": text_features,
+                "baseValue": round(float(np.ravel(explainer.expected_value)[0]), 4),
+                "missingLabsShapValue": missing,
+                "scale": "log-odds",
+                "disclaimer": DISCLAIMER,
+            },
+            summary=summary,
+        )
