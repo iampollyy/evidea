@@ -117,6 +117,30 @@ Outputs in `data/mimic/` (gitignored):
 
 `admission_icd10` marks admissions coded with ICD-10. Model quality is also reported on these admissions only, because lab practice changed between the ICD-9 and ICD-10 years and controls come only from ICD-10 years.
 
+## Step 6: training and validation
+
+```bash
+python scripts/train_model.py
+```
+
+One gradient boosting classifier (`HistGradientBoostingClassifier`, balanced class weights, missing values handled natively) per disease with at least `--min-patients` (default 15) patients, trained one-vs-rest against all other patients. Quality is measured with stratified `--folds`-fold cross-validation (default 5); every patient is scored by models that did not see them. The final models are then trained on all rows.
+
+Metrics are reported for all patients and for ICD-10 coded admissions only:
+
+| Metric | Meaning |
+|---|---|
+| ROC AUC | how well a disease model separates its patients from everyone else, 0.5 is chance |
+| Average precision | precision over recall; compare with the disease prevalence, which is the chance level |
+| top-k | share of labelled patients whose true disease is among the k highest scored diseases |
+
+Outputs in `artifacts/` (gitignored):
+
+| File | Content |
+|---|---|
+| `model.joblib` | feature names, diseases and one fitted model per disease |
+| `metrics.json` | parameters and cross-validated metrics for both subsets |
+| `metrics_by_disease.csv` | per-disease metrics for both subsets |
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.

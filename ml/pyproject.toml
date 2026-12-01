@@ -7,7 +7,7 @@ name = "evidea-ml"
 version = "0.1.0"
 description = "EVIDEA rare disease models: data preparation, training and explanations"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["numpy>=2.5", "scikit-learn>=1.9", "joblib>=1.4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
