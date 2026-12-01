@@ -141,6 +141,23 @@ Outputs in `artifacts/` (gitignored):
 | `metrics.json` | parameters and cross-validated metrics for both subsets |
 | `metrics_by_disease.csv` | per-disease metrics for both subsets |
 
+## Step 7: lab mapping to the EVIDEA catalogue
+
+The model is trained on MIMIC-IV lab item ids, EVIDEA stores lab results by `lab_analytes.code`. The mapping is kept by hand:
+
+| File | Content |
+|---|---|
+| `data/reference/lab_panels.csv` | EVIDEA panels and their categories |
+| `data/mimic/lab_mapping.csv` | MIMIC-IV item id, label and unit to EVIDEA analyte code, name, panel and unit; gitignored because it repeats MIMIC-IV `d_labitems` |
+
+Every EVIDEA unit is numerically equal to the MIMIC-IV unit (`K/uL` = `10^9/L`, `m/uL` = `10^12/L`, `mEq/L` = `mmol/L` for monovalent ions, `IU/L` = `U/L`), so values need no conversion. Lab results entered in other units must be converted before they reach the model.
+
+```bash
+python scripts/build_lab_catalog.py
+```
+
+The script checks that codes and item ids are unique, that panels exist, and that every lab item of `data/mimic/feature_items.csv` is mapped (skipped when the file is absent). It writes `backend/db/seeds/lab_catalog.sql`, which adds the missing categories, panels and analytes to the EVIDEA database and leaves existing ones unchanged.
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.

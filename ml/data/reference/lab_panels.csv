@@ -1,0 +1,8 @@
+panel,panel_name,category,category_name
+CBC,Complete blood count,HEM,Hematology
+DIFF,White blood cell differential,HEM,Hematology
+COAG,Coagulation,HEM,Hematology
+CHEM,Blood chemistry,BIO,Biochemistry
+LFT,Liver function tests,BIO,Biochemistry
+MUSCLE,Muscle enzymes,BIO,Biochemistry
+UA,Urinalysis,URI,Urinalysis
