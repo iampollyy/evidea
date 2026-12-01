@@ -44,6 +44,11 @@ def run_sql_file(url: str, name: str) -> None:
     print(f"applied {name}")
 
 
+def demo_labs(url: str) -> None:
+    run_sql_file(url, "lab_catalog.sql")
+    run_sql_file(url, "demo_lab_history.sql")
+
+
 def migrate(url: str) -> None:
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=DB_DIR, check=True)
     ensure_app_role(url)
@@ -52,7 +57,8 @@ def migrate(url: str) -> None:
 COMMANDS = {
     "migrate": migrate,
     "demo-seed": lambda url: run_sql_file(url, "demo_seed.sql"),
-    "demo-labs": lambda url: run_sql_file(url, "demo_lab_history.sql"),
+    "lab-catalog": lambda url: run_sql_file(url, "lab_catalog.sql"),
+    "demo-labs": demo_labs,
     "dev-seed": lambda url: run_sql_file(url, "dev_seed.sql"),
 }
 
