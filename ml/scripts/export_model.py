@@ -73,6 +73,7 @@ def main() -> None:
             "units": units,
             "names": trained["names"],
             "models": trained["models"],
+            "calibration": trained["calibration"],
         },
         args.out,
     )
