@@ -6,7 +6,8 @@ from types import FrameType
 from evidea.core.config import get_settings
 from evidea.core.db import create_db_engine, create_session_factory
 from evidea.core.logging import configure_logging
-from evidea.modules.predictions.inference import StubModel
+from evidea.modules.predictions.inference import InferenceModel, StubModel
+from evidea.modules.predictions.trained import TrainedModel
 from evidea.modules.predictions.worker import PredictionWorker
 
 POLL_INTERVAL_SECONDS = 2.0
@@ -20,7 +21,10 @@ def main() -> None:
     engine = create_db_engine(
         settings.database_app_url, connect_timeout_seconds=settings.db_connect_timeout_seconds
     )
-    worker = PredictionWorker(create_session_factory(engine), StubModel())
+    model: InferenceModel = StubModel()
+    if settings.model_path:
+        model = TrainedModel(settings.model_path)
+    worker = PredictionWorker(create_session_factory(engine), model)
     stop = threading.Event()
 
     def request_stop(signum: int, frame: FrameType | None) -> None:

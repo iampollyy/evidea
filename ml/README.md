@@ -158,6 +158,31 @@ python scripts/build_lab_catalog.py
 
 The script checks that codes and item ids are unique, that panels exist, and that every lab item of `data/mimic/feature_items.csv` is mapped (skipped when the file is absent). It writes `backend/db/seeds/lab_catalog.sql`, which adds the missing categories, panels and analytes to the EVIDEA database and leaves existing ones unchanged.
 
+## Step 8: export for the EVIDEA worker
+
+```bash
+python scripts/export_model.py
+```
+
+Renames the lab features from MIMIC-IV item ids to EVIDEA analyte codes (`51222_min` becomes `HGB_min`), so the backend never sees MIMIC-IV ids. Outputs in `artifacts/` (gitignored):
+
+| File | Content |
+|---|---|
+| `evidea_model.joblib` | name, version, scikit-learn version, feature names, unit of every lab code, one model per disease |
+| `register_model.sql` | adds the model to `model_versions` with its ICD-10 subset metrics and makes it the active model; adds or activates every disease the model scores, with name, ICD-10 code and inheritance from `selected_diseases.csv` |
+
+Apply it as the database owner after `demo_seed.sql`, which activates the demo stub again:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f artifacts/register_model.sql
+```
+
+Other active diseases stay active but get no score from the model.
+
+The worker uses the model when `MODEL_PATH` points to `evidea_model.joblib`, otherwise the demo stub. The backend must have the same scikit-learn version as the training environment, the worker refuses to start otherwise.
+
+At prediction time the worker takes the lab results of the case collected within 7 days before the most recent one, because the model was trained on a single admission. Values with a unit other than the catalogue unit are ignored. A case without such lab results is reported as unsupported. Only active diseases that the model knows are scored.
+
 ## Data licences
 
 Orphadata is licensed under CC BY 4.0 (Orphanet, INSERM). HPO is free to use with attribution (hpo.jax.org). MIMIC-IV data is covered by the PhysioNet credentialed data use agreement: it never goes into git, external APIs or shared notebooks.

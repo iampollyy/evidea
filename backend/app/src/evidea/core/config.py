@@ -58,12 +58,19 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_json: bool = True
 
+    model_path: Path | None = None
+
     @field_validator("database_app_url")
     @classmethod
     def _use_psycopg_driver(cls, value: str) -> str:
         if value.startswith("postgresql://"):
             return "postgresql+psycopg://" + value.removeprefix("postgresql://")
         return value
+
+    @field_validator("model_path", mode="before")
+    @classmethod
+    def _empty_model_path_is_none(cls, value: object) -> object:
+        return None if value == "" else value
 
 
 @lru_cache
