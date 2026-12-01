@@ -35,6 +35,8 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/evidea
       EVIDEA_APP_PASSWORD: ${EVIDEA_APP_PASSWORD}
+    volumes:
+      - ./ml/artifacts:/models:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -58,7 +60,11 @@ services:
     image: evidea-backend:latest
     restart: unless-stopped
     command: ["python", "-m", "evidea.worker"]
-    environment: *api-environment
+    environment:
+      <<: *api-environment
+      MODEL_PATH: ${WORKER_MODEL_PATH:-}
+    volumes:
+      - ./ml/artifacts:/models:ro
     healthcheck:
       disable: true
     depends_on:

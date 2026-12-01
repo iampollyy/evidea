@@ -43,6 +43,15 @@ docker compose exec api python -m evidea.cli create-user --email admin@clinic.ex
 The app opens at http://localhost:8080, Swagger UI at http://localhost:8080/api/v1/docs, Mailpit at http://localhost:8025.
 `docker compose down` stops the stack.
 
+Demo lab history and the trained model (see [ml/README.md](ml/README.md), steps 6–8, for building `ml/artifacts/`):
+
+```bash
+docker compose run --rm migrate demo-labs
+docker compose run --rm migrate register-model
+```
+
+Then set `WORKER_MODEL_PATH=/models/evidea_model.joblib` in `.env` and run `docker compose up -d worker`. `ml/artifacts` is mounted read-only at `/models`; the worker logs `model_loaded` with the model version. Without `WORKER_MODEL_PATH` the worker uses the demo stub. `register-model` must run after `demo-seed`, which activates the stub again.
+
 ### Database
 
 ```bash
