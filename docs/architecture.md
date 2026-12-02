@@ -54,6 +54,10 @@ sequenceDiagram
 The prediction snapshot excludes patient names, email addresses, and phone numbers. Prediction
 results are decision support only; they do not replace clinician judgment.
 
+The worker runs the trained model when `MODEL_PATH` points to an exported artifact, otherwise a
+deterministic demo stub. The [model card](model-card.md) describes the trained model: its data,
+metrics, explanations and limitations.
+
 ## Data architecture
 
 The operational database contains application/authentication data, patient and case records, model
