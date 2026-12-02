@@ -10,3 +10,7 @@ psycopg[binary]==3.3.9
 structlog==26.1.0
 PyJWT==2.15.1
 pwdlib[argon2]==0.4.2
+numpy==2.5.5
+scikit-learn==1.9.1
+joblib==1.6.0
+shap==0.54.1

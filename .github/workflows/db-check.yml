@@ -57,5 +57,12 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/demo_seed.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/demo_seed.sql
 
+      - name: Apply lab catalog and demo lab history twice (must be idempotent)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/lab_catalog.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/demo_lab_history.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/lab_catalog.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f seeds/demo_lab_history.sql
+
       - name: Run constraint tests
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/constraints_test.sql
