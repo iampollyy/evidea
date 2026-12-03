@@ -1,4 +1,5 @@
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -57,12 +58,31 @@ class PredictionWorker:
             return False
         if isinstance(claimed, UUID):
             return True
+        context = {
+            "run_id": str(claimed.id),
+            "model": self.model.name,
+            "model_version": self.model.version,
+        }
+        started = time.perf_counter()
         try:
             results = self.model.predict(claimed.snapshot, claimed.candidates)
         except Exception:
-            log.exception("prediction_failed", run_id=str(claimed.id))
+            log.exception("prediction_failed", **context)
             self._finish(claimed, status="failed", error=FAILED_MESSAGE)
             return True
+        codes = {candidate.disease_id: candidate.orpha_code for candidate in claimed.candidates}
+        lab_input = claimed.snapshot.get("lab_input")
+        log.info(
+            "prediction_scored",
+            **context,
+            latency_ms=round((time.perf_counter() - started) * 1000, 1),
+            lab_values=len(lab_input) if isinstance(lab_input, list) else 0,
+            candidates=len(claimed.candidates),
+            hypotheses=[
+                {"orpha_code": codes.get(result.disease_id), "score": result.score}
+                for result in results
+            ],
+        )
         self._finish(claimed, status="completed", results=results)
         return True
 

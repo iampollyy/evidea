@@ -1,6 +1,7 @@
 import signal
 import threading
 from importlib import import_module
+from pathlib import Path
 from types import FrameType
 
 from evidea.core.config import get_settings
@@ -15,22 +16,32 @@ POLL_INTERVAL_SECONDS = 2.0
 import_module("evidea.models")
 
 
+def load_model(model_path: Path | None) -> InferenceModel:
+    log = get_logger("evidea.worker")
+    if not model_path:
+        log.info("model_loaded", model="evidea-stub", version="stub")
+        return StubModel()
+    try:
+        trained = TrainedModel(model_path)
+    except Exception as error:
+        log.error("model_load_failed", path=str(model_path), error=str(error))
+        raise SystemExit(1) from error
+    log.info(
+        "model_loaded",
+        model=trained.name,
+        version=trained.version,
+        diseases=len(trained.models),
+    )
+    return trained
+
+
 def main() -> None:
     settings = get_settings()
     configure_logging(settings)
+    model = load_model(settings.model_path)
     engine = create_db_engine(
         settings.database_app_url, connect_timeout_seconds=settings.db_connect_timeout_seconds
     )
-    model: InferenceModel = StubModel()
-    if settings.model_path:
-        trained = TrainedModel(settings.model_path)
-        get_logger("evidea.worker").info(
-            "model_loaded",
-            model=trained.name,
-            version=trained.version,
-            diseases=len(trained.models),
-        )
-        model = trained
     worker = PredictionWorker(create_session_factory(engine), model)
     stop = threading.Event()
 

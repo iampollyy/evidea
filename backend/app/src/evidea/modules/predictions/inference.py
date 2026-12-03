@@ -42,6 +42,9 @@ class ScoredDisease:
 
 
 class InferenceModel(Protocol):
+    name: str
+    version: str
+
     def supports(self, snapshot: Mapping[str, Any]) -> bool: ...
 
     def predict(
@@ -83,6 +86,8 @@ def _unit_interval(*parts: str) -> float:
 
 class StubModel:
     def __init__(self, *, top_k: int = 5) -> None:
+        self.name = "evidea-stub"
+        self.version = "stub"
         self.top_k = top_k
 
     def supports(self, snapshot: Mapping[str, Any]) -> bool:
