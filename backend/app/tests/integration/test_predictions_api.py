@@ -135,6 +135,7 @@ def test_worker_completes_the_run_with_ranked_hypotheses_and_explanations(
     explanations = api.get(f"/api/v1/hypotheses/{hypotheses[0]['id']}/explanations").json()
     assert explanations["items"][0]["method"] == "shap"
     assert "demo stub model" in explanations["items"][0]["data"]["disclaimer"]
+    assert explanations["items"][0]["data"]["demo"] is True
 
     latest = api.get(f"/api/v1/cases/{case['id']}").json()["latestPrediction"]
     assert latest["runId"] == run["id"]

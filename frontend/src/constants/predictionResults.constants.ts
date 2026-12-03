@@ -9,6 +9,15 @@ export const EVIDENCE_SOURCES: Record<EvidenceSource, { title: string; model: st
   laboratory: { title: 'Laboratory Biomarkers', model: 'Gradient Boosting' },
 };
 
+export const DEMO_MODEL_LABEL = 'Demo model';
+
+export const DEMO_MODE_NOTICE = {
+  title: 'Demo mode — no trained model is connected.',
+  text: 'Scores and SHAP values below come from a deterministic demonstration stub, not from the Transformer or Gradient Boosting models. LIME weights are not computed in this mode. Do not use these results for clinical decisions.',
+};
+
+export const EXPLANATION_LOAD_ERROR = 'The explanation for this hypothesis could not be loaded.';
+
 export const HYPOTHESES_DISCLAIMER =
   'AI-assisted differential diagnosis · Scores indicate model confidence, not clinical probability';
 
@@ -24,17 +33,19 @@ export const SOURCE_TAGS: Record<EvidenceSource, { short: string; full: string }
 
 export const EXPLANATION_METHODS: Record<
   ExplanationMethod,
-  { label: string; title: string; description: string }
+  { label: string; title: string; description: string; missing: string }
 > = {
   shap: {
     label: 'SHAP',
     title: 'SHAP values',
+    missing: 'SHAP values were not computed for this prediction run.',
     description:
       'positive contributions push toward this diagnosis; negative contributions push away',
   },
   lime: {
     label: 'LIME',
     title: 'LIME weights',
+    missing: 'LIME weights were not computed for this prediction run.',
     description:
       'local surrogate model fitted around this case; weights show how each feature moved the score',
   },

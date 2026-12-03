@@ -3,7 +3,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { EMPTY_PATIENT, PATIENT_FIELD_ORDER } from '@/constants/forms.constants';
 import { SEX_OPTIONS } from '@/constants/person.constants';
 import { useValidatedForm } from '@/shared/hooks/useValidatedForm';
-import type { AddPatientFormValues } from '@/shared/types/forms.types';
+import type { AddPatientFormValues, FormErrors } from '@/shared/types/forms.types';
 import { Dropdown } from '@/shared/ui/atoms/Dropdown/Dropdown';
 import { Input } from '@/shared/ui/atoms/Input/Input';
 import { FormPanel } from '@/shared/ui/components/FormPanel/FormPanel';
@@ -20,6 +20,7 @@ export interface AddPatientFormProps extends Omit<
   defaultValues?: Partial<AddPatientFormValues>;
   isSubmitting?: boolean;
   submitError?: ReactNode;
+  fieldErrors?: FormErrors<AddPatientFormValues>;
 }
 
 export function AddPatientForm({
@@ -28,6 +29,7 @@ export function AddPatientForm({
   defaultValues,
   isSubmitting = false,
   submitError,
+  fieldErrors,
   id,
   ...rest
 }: AddPatientFormProps) {
@@ -37,6 +39,7 @@ export function AddPatientForm({
     fieldOrder: PATIENT_FIELD_ORDER,
     id,
     disabled: isSubmitting,
+    serverErrors: fieldErrors,
   });
 
   return (

@@ -9,7 +9,7 @@ import type {
   PredictionRun,
   PredictionRunPoll,
 } from '@/shared/types/predictions.types';
-import { getJson, readProblem, sendJson } from '@/utils/http';
+import { getJson, request, toApiError } from '@/utils/http';
 import { isNullableString, isOneOf, isRecord } from '@/utils/typeGuards';
 
 const API_URL = '/api/v1';
@@ -60,11 +60,16 @@ function toPredictionRun(value: unknown): PredictionRun {
   ) {
     throw new Error('Unable to load prediction run: invalid response');
   }
+  const model = isRecord(value.modelVersion) ? value.modelVersion : {};
   return {
     id: value.id,
     caseId: value.caseId,
     status: value.status,
     errorMessage: value.errorMessage,
+    model: {
+      name: typeof model.name === 'string' ? model.name : '',
+      version: typeof model.version === 'string' ? model.version : '',
+    },
     hypotheses: value.hypotheses
       .map(toHypothesis)
       .filter((hypothesis): hypothesis is DiseaseHypothesis => hypothesis !== null),
@@ -82,6 +87,7 @@ function toExplanation(value: unknown): ExplanationRecord | null {
   const { textFeatures, labFeatures } = value.data;
   return {
     method: value.method,
+    isDemo: value.data.demo === true,
     textFeatures: (Array.isArray(textFeatures) ? textFeatures : [])
       .filter(isRecord)
       .filter((feature) => typeof feature.token === 'string')
@@ -101,38 +107,41 @@ function toExplanation(value: unknown): ExplanationRecord | null {
 }
 
 export async function createPredictionRun(caseId: string, signal?: AbortSignal): Promise<string> {
-  const response = await sendJson(
-    `${API_URL}/cases/${encodeURIComponent(caseId)}/prediction-runs`,
-    'POST',
-    undefined,
+  const response = await fetch(`${API_URL}/cases/${encodeURIComponent(caseId)}/prediction-runs`, {
+    method: 'POST',
+    credentials: 'include',
     signal,
-  );
+  });
   if (response.ok) {
     return toPredictionRun(await response.json()).id;
   }
 
-  const problem = await readProblem(response);
-  if (problem.code === 'PREDICTION_RUN_IN_PROGRESS' && typeof problem.existingRunId === 'string') {
-    return problem.existingRunId;
+  if (response.status === 409) {
+    const problem: unknown = await response
+      .clone()
+      .json()
+      .catch(() => null);
+    if (
+      isRecord(problem) &&
+      problem.code === 'PREDICTION_RUN_IN_PROGRESS' &&
+      typeof problem.existingRunId === 'string'
+    ) {
+      return problem.existingRunId;
+    }
   }
-  const message = typeof problem.code === 'string' ? RUN_START_ERRORS[problem.code] : undefined;
-  throw new Error(message ?? `Unable to start the analysis: HTTP ${response.status}`);
+  throw await toApiError(response, 'Unable to start the analysis', RUN_START_ERRORS);
 }
 
 export async function getPredictionRun(
   runId: string,
   signal?: AbortSignal,
 ): Promise<PredictionRunPoll> {
-  const response = await fetch(`${API_URL}/prediction-runs/${encodeURIComponent(runId)}`, {
-    credentials: 'include',
-    signal,
-  });
-  if (response.status === 404) {
-    throw new Error('Prediction run not found.');
-  }
-  if (!response.ok) {
-    throw new Error(`Unable to load prediction run: HTTP ${response.status}`);
-  }
+  const response = await request(
+    `${API_URL}/prediction-runs/${encodeURIComponent(runId)}`,
+    'Unable to load prediction run',
+    { signal },
+    { NOT_FOUND: 'Prediction run not found.' },
+  );
   const retryAfter = Number(response.headers.get('Retry-After'));
   return {
     run: toPredictionRun(await response.json()),

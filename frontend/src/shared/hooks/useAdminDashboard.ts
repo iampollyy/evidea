@@ -18,7 +18,8 @@ import type {
   DoctorRecord,
   DoctorsPage,
 } from '@/shared/types/doctors.types';
-import type { AddDoctorFormValues } from '@/shared/types/forms.types';
+import type { AddDoctorFormValues, FormErrors } from '@/shared/types/forms.types';
+import { getFieldErrors } from '@/utils/apiErrors';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { toDoctorInput } from '@/utils/mappers/doctor';
 
@@ -34,6 +35,9 @@ export function useAdminDashboard(): AdminDashboardProps {
   const [isAddDoctorOpen, setIsAddDoctorOpen] = useState(false);
   const [isAddingDoctor, setIsAddingDoctor] = useState(false);
   const [addDoctorError, setAddDoctorError] = useState<string | null>(null);
+  const [addDoctorFieldErrors, setAddDoctorFieldErrors] = useState<FormErrors<AddDoctorFormValues>>(
+    {},
+  );
 
   const { page, status, role } = filters;
   const query = search.length >= MIN_SEARCH_LENGTH ? search : undefined;
@@ -91,6 +95,7 @@ export function useAdminDashboard(): AdminDashboardProps {
   const handleAddDoctor = async (values: AddDoctorFormValues) => {
     setIsAddingDoctor(true);
     setAddDoctorError(null);
+    setAddDoctorFieldErrors({});
     try {
       await createDoctor(toDoctorInput(values));
       setIsAddDoctorOpen(false);
@@ -100,6 +105,7 @@ export function useAdminDashboard(): AdminDashboardProps {
       refresh();
     } catch (error) {
       setAddDoctorError(getErrorMessage(error));
+      setAddDoctorFieldErrors(getFieldErrors<AddDoctorFormValues>(error));
     } finally {
       setIsAddingDoctor(false);
     }
@@ -136,6 +142,7 @@ export function useAdminDashboard(): AdminDashboardProps {
     isAddDoctorOpen,
     isAddingDoctor,
     addDoctorError,
+    addDoctorFieldErrors,
     onRetry: () => {
       setActionError(null);
       refresh();
@@ -143,6 +150,7 @@ export function useAdminDashboard(): AdminDashboardProps {
     onFiltersChange: changeFilters,
     onAddDoctorOpen: () => {
       setAddDoctorError(null);
+      setAddDoctorFieldErrors({});
       setIsAddDoctorOpen(true);
     },
     onAddDoctorCancel: () => setIsAddDoctorOpen(false),

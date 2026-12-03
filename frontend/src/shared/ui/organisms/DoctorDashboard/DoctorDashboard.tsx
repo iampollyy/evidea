@@ -30,6 +30,7 @@ export function DoctorDashboard({
   isAddPatientOpen = false,
   isAddingPatient = false,
   addPatientError,
+  addPatientFieldErrors,
   onRetry,
   onFiltersChange,
   onLayoutChange,
@@ -147,6 +148,7 @@ export function DoctorDashboard({
             onCancel={onAddPatientCancel}
             isSubmitting={isAddingPatient}
             submitError={addPatientError}
+            fieldErrors={addPatientFieldErrors}
           />
         </Modal>
       )}

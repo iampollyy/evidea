@@ -13,7 +13,8 @@ const meta = {
     step: 'vitals',
     vitals: null,
     anamnesis: null,
-    anamnesisError: null,
+    anamnesisErrors: {},
+    vitalsErrors: {},
     labResults: labResultsMock,
     labError: null,
     isSubmitting: false,
@@ -42,7 +43,7 @@ export const Anamnesis: Story = {
 export const AnamnesisError: Story = {
   args: {
     step: 'anamnesis',
-    anamnesisError: 'Chief complaint must be at least 10 characters.',
+    anamnesisErrors: { chiefComplaint: 'Chief complaint must be at least 10 characters.' },
   },
 };
 

@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 import type { VitalSignsValues } from '@/shared/types/cases.types';
 import { VITAL_FIELD_ORDER, VITAL_RULES } from '@/constants/vitalSigns.constants';
 import { useValidatedForm } from '@/shared/hooks/useValidatedForm';
+import type { FormErrors } from '@/shared/types/forms.types';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Icon } from '@/shared/ui/atoms/Icon/Icon';
 import { Input } from '@/shared/ui/atoms/Input/Input';
@@ -75,6 +76,7 @@ export interface VitalSignsFormProps {
   canEdit?: boolean;
   isSaving?: boolean;
   saveError?: ReactNode;
+  fieldErrors?: FormErrors<VitalSignsValues>;
   notice?: ReactNode;
   onEdit?: () => void;
   onCancel?: () => void;
@@ -126,16 +128,25 @@ interface VitalSignsEditorProps {
   vitals: VitalSignsValues | null;
   isSaving: boolean;
   saveError?: ReactNode;
+  fieldErrors?: FormErrors<VitalSignsValues>;
   onSave?: VitalSignsFormProps['onSave'];
 }
 
-function VitalSignsEditor({ formId, vitals, isSaving, saveError, onSave }: VitalSignsEditorProps) {
+function VitalSignsEditor({
+  formId,
+  vitals,
+  isSaving,
+  saveError,
+  fieldErrors,
+  onSave,
+}: VitalSignsEditorProps) {
   const form = useValidatedForm({
     initialValues: toVitalFormValues(vitals),
     validate: validateVitalSigns,
     fieldOrder: VITAL_FIELD_ORDER,
     id: formId,
     disabled: isSaving,
+    serverErrors: fieldErrors,
   });
 
   return (
@@ -196,6 +207,7 @@ export function VitalSignsForm({
   canEdit = true,
   isSaving = false,
   saveError,
+  fieldErrors,
   notice,
   onEdit,
   onCancel,
@@ -245,6 +257,7 @@ export function VitalSignsForm({
           vitals={vitals}
           isSaving={isSaving}
           saveError={saveError}
+          fieldErrors={fieldErrors}
           onSave={onSave}
         />
       ) : (

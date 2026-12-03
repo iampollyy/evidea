@@ -153,6 +153,7 @@ class StubModel:
                 "textFeatures": text_features,
                 "labFeatures": lab_features,
                 "disclaimer": f"{DISCLAIMER} {STUB_NOTICE}",
+                "demo": True,
             },
             summary=summary,
         )

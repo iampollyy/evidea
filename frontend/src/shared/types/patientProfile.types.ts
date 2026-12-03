@@ -5,6 +5,7 @@ import type { PatientBannerPatient } from '@/shared/ui/components/PatientBanner/
 import type { PersonalInfoFormProps } from '@/shared/ui/organisms/PersonalInfoForm/PersonalInfoForm';
 import type { VitalSignsFormProps } from '@/shared/ui/organisms/VitalSignsForm/VitalSignsForm';
 import type { CaseDetail } from './caseReview.types';
+import type { FormErrors, PersonalInfoValues } from './forms.types';
 import type { AnamnesisValues, CaseSummary, LabReport } from './cases.types';
 import type { ClinicalCaseOption } from './clinicalCases.types';
 import type { LabResult } from './labResults.types';
@@ -27,6 +28,7 @@ export interface PatientAnamnesisSection {
   anamnesis: AnamnesisValues;
   isSaving: boolean;
   saveError: string | null;
+  fieldErrors: FormErrors<AnamnesisValues>;
   notice: string | null;
   onSave: (values: AnamnesisValues) => Promise<void>;
 }
@@ -74,10 +76,12 @@ export interface ProfileSectionState {
   isEditing: boolean;
   isSaving: boolean;
   saveError: string | null;
+  fieldErrors: FormErrors<PersonalInfoValues>;
 }
 
 export interface AnamnesisSectionState {
   isSaving: boolean;
   saveError: string | null;
+  fieldErrors: FormErrors<AnamnesisValues>;
   notice: string | null;
 }

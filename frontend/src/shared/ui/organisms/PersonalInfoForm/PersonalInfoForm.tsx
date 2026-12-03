@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { PATIENT_FIELD_ORDER } from '@/constants/forms.constants';
 import { SEX_OPTIONS } from '@/constants/person.constants';
 import { useValidatedForm } from '@/shared/hooks/useValidatedForm';
-import type { PersonalInfoValues } from '@/shared/types/forms.types';
+import type { FormErrors, PersonalInfoValues } from '@/shared/types/forms.types';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Dropdown } from '@/shared/ui/atoms/Dropdown/Dropdown';
 import { Icon } from '@/shared/ui/atoms/Icon/Icon';
@@ -20,6 +20,7 @@ export interface PersonalInfoFormProps {
   canEdit?: boolean;
   isSaving?: boolean;
   saveError?: ReactNode;
+  fieldErrors?: FormErrors<PersonalInfoValues>;
   onEdit?: () => void;
   onCancel?: () => void;
   onSave?: (values: PersonalInfoValues) => void | Promise<void>;
@@ -69,6 +70,7 @@ interface PersonalInfoEditorProps {
   values: PersonalInfoValues;
   isSaving: boolean;
   saveError?: ReactNode;
+  fieldErrors?: FormErrors<PersonalInfoValues>;
   onSave?: PersonalInfoFormProps['onSave'];
 }
 
@@ -77,6 +79,7 @@ function PersonalInfoEditor({
   values,
   isSaving,
   saveError,
+  fieldErrors,
   onSave,
 }: PersonalInfoEditorProps) {
   const form = useValidatedForm({
@@ -85,6 +88,7 @@ function PersonalInfoEditor({
     fieldOrder: PATIENT_FIELD_ORDER,
     id: formId,
     disabled: isSaving,
+    serverErrors: fieldErrors,
   });
 
   return (
@@ -159,6 +163,7 @@ export function PersonalInfoForm({
   canEdit = true,
   isSaving = false,
   saveError,
+  fieldErrors,
   onEdit,
   onCancel,
   onSave,
@@ -197,6 +202,7 @@ export function PersonalInfoForm({
           values={values}
           isSaving={isSaving}
           saveError={saveError}
+          fieldErrors={fieldErrors}
           onSave={onSave}
         />
       ) : (

@@ -14,6 +14,7 @@ export interface UseValidatedFormOptions<T> {
   fieldOrder: FieldName<T>[];
   id?: string;
   disabled?: boolean;
+  serverErrors?: FormErrors<T>;
 }
 
 export interface AddDoctorFormValues {

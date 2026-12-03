@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
+import { EXPLANATION_LOAD_ERROR } from '@/constants/predictionResults.constants';
 import type {
   DiseaseHypothesis,
   ExplanationMethod,
-  HypothesisExplanation as HypothesisExplanationData,
+  ExplanationState,
 } from '@/shared/types/predictions.types';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Icon } from '@/shared/ui/atoms/Icon/Icon';
@@ -15,15 +16,19 @@ import styles from './HypothesisExplanation.module.scss';
 
 export interface HypothesisExplanationProps {
   hypothesis: DiseaseHypothesis;
-  explanation: HypothesisExplanationData;
+  explanation: ExplanationState;
+  isDemo?: boolean;
   onBack: () => void;
+  onRetry?: () => void;
   className?: string;
 }
 
 export function HypothesisExplanation({
   hypothesis,
   explanation,
+  isDemo,
   onBack,
+  onRetry,
   className,
 }: HypothesisExplanationProps) {
   const [method, setMethod] = useState<ExplanationMethod>('shap');
@@ -55,11 +60,25 @@ export function HypothesisExplanation({
       <DisclaimerBanner />
 
       <div className={styles.layout}>
-        <FeatureContributionsCard
-          method={method}
-          contributions={explanation[method]}
-          onMethodChange={setMethod}
-        />
+        {explanation.status === 'ready' ? (
+          <FeatureContributionsCard
+            method={method}
+            contributions={explanation.explanation[method]}
+            isDemo={isDemo}
+            onMethodChange={setMethod}
+          />
+        ) : (
+          <div className={styles.error} role="alert">
+            <p className={styles.errorText}>
+              <strong>{EXPLANATION_LOAD_ERROR}</strong> {explanation.message}
+            </p>
+            {onRetry && (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                Try again
+              </Button>
+            )}
+          </div>
+        )}
         <HypothesisSummaryCard hypothesis={hypothesis} className={styles.summary} />
       </div>
     </section>

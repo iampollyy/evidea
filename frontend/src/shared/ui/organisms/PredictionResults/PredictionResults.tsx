@@ -10,6 +10,8 @@ export interface PredictionResultsProps {
   hypotheses: DiseaseHypothesis[];
   clinicalFactors: EvidenceFactor[];
   labFactors: EvidenceFactor[];
+  factorsError?: string | null;
+  isDemo?: boolean;
   onExplain?: (hypothesisId: string) => void;
   className?: string;
 }
@@ -18,6 +20,8 @@ export function PredictionResults({
   hypotheses,
   clinicalFactors,
   labFactors,
+  factorsError,
+  isDemo,
   onExplain,
   className,
 }: PredictionResultsProps) {
@@ -37,14 +41,24 @@ export function PredictionResults({
         </header>
 
         <div className={styles.body}>
-          <EvidenceCard source="clinical" factors={clinicalFactors} />
+          <EvidenceCard
+            source="clinical"
+            factors={clinicalFactors}
+            isDemo={isDemo}
+            error={factorsError}
+          />
           <img src={evidenceConnector} alt="" className={styles.connector} />
-          <EvidenceCard source="laboratory" factors={labFactors} />
+          <EvidenceCard
+            source="laboratory"
+            factors={labFactors}
+            isDemo={isDemo}
+            error={factorsError}
+          />
 
           {topHypothesis && (
             <>
               <img src={evidenceConnector} alt="" className={styles.connector} />
-              <TopPredictionCard hypothesis={topHypothesis} />
+              <TopPredictionCard hypothesis={topHypothesis} isDemo={isDemo} />
               <button
                 type="button"
                 className={styles.fullExplanation}

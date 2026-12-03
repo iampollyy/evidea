@@ -6,15 +6,36 @@ import {
   getPredictionRun,
   listHypothesisExplanations,
 } from '@/api/predictions';
+import { EXPLANATION_LOAD_ERROR } from '@/constants/predictionResults.constants';
 import { OPEN_RUN_STATUSES, PATIENT_NAME_FALLBACK } from '@/constants/predictionRun.constants';
 import type {
-  HypothesisExplanation,
+  ExplanationState,
   LoadedPredictionRun,
   PredictionRunData,
 } from '@/shared/types/predictions.types';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { toEvidenceFactors, toHypothesisExplanation } from '@/utils/mappers/predictions';
-import { getTopHypothesis } from '@/utils/predictions';
+import { getTopHypothesis, isDemoModel } from '@/utils/predictions';
+
+interface LoadedExplanation {
+  state: ExplanationState;
+  isDemo: boolean;
+}
+
+async function loadExplanation(
+  hypothesisId: string,
+  signal?: AbortSignal,
+): Promise<LoadedExplanation> {
+  try {
+    const records = await listHypothesisExplanations(hypothesisId, signal);
+    return {
+      state: { status: 'ready', explanation: toHypothesisExplanation(records) },
+      isDemo: records.some((record) => record.isDemo),
+    };
+  } catch (error) {
+    return { state: { status: 'error', message: getErrorMessage(error) }, isDemo: false };
+  }
+}
 
 export function usePredictionRun(
   patientId: string,
@@ -39,6 +60,7 @@ export function usePredictionRun(
         patientName: current?.patientName ?? '',
         run: current?.run ?? null,
         explanations: current?.explanations ?? {},
+        isDemo: current?.isDemo ?? false,
         error: getErrorMessage(error),
       }));
     };
@@ -46,25 +68,24 @@ export function usePredictionRun(
     const poll = async (patientName: string) => {
       const { run, retryAfterMs } = await getPredictionRun(runId, signal);
       if (signal.aborted) return;
+      const isDemo = isDemoModel(run.model);
 
       if (OPEN_RUN_STATUSES.includes(run.status)) {
-        setLoaded({ key, patientName, run, explanations: {}, error: null });
+        setLoaded({ key, patientName, run, explanations: {}, isDemo, error: null });
         timer = setTimeout(() => void poll(patientName).catch(fail), retryAfterMs);
         return;
       }
 
       const explained = await Promise.all(
-        run.hypotheses.map(async ({ id }) => {
-          const records = await listHypothesisExplanations(id, signal).catch(() => []);
-          return [id, toHypothesisExplanation(records)] as const;
-        }),
+        run.hypotheses.map(async ({ id }) => [id, await loadExplanation(id, signal)] as const),
       );
       if (signal.aborted) return;
       setLoaded({
         key,
         patientName,
         run,
-        explanations: Object.fromEntries(explained) as Record<string, HypothesisExplanation>,
+        explanations: Object.fromEntries(explained.map(([id, { state }]) => [id, state])),
+        isDemo: isDemo || explained.some(([, explanation]) => explanation.isDemo),
         error: null,
       });
     };
@@ -85,7 +106,8 @@ export function usePredictionRun(
   const run = isCurrent ? loaded.run : null;
   const explanations = isCurrent ? loaded.explanations : {};
   const topHypothesis = run ? getTopHypothesis(run.hypotheses) : null;
-  const topExplanation = topHypothesis ? explanations[topHypothesis.id] : undefined;
+  const topState = topHypothesis ? explanations[topHypothesis.id] : undefined;
+  const topExplanation = topState?.status === 'ready' ? topState.explanation : undefined;
 
   const rerun = async () => {
     if (!run) return;
@@ -100,17 +122,34 @@ export function usePredictionRun(
     }
   };
 
+  const retryExplanation = async (hypothesisId: string) => {
+    const key = refreshKey;
+    const { state, isDemo } = await loadExplanation(hypothesisId);
+    setLoaded((current) =>
+      current?.key === key
+        ? {
+            ...current,
+            explanations: { ...current.explanations, [hypothesisId]: state },
+            isDemo: current.isDemo || isDemo,
+          }
+        : current,
+    );
+  };
+
   return {
     patientName: isCurrent ? loaded.patientName : '',
     run,
     explanations,
+    isDemo: isCurrent ? loaded.isDemo : false,
     clinicalFactors: toEvidenceFactors(topExplanation, 'clinical'),
     labFactors: toEvidenceFactors(topExplanation, 'laboratory'),
+    factorsError: topState?.status === 'error' ? EXPLANATION_LOAD_ERROR : null,
     isLoading: !isCurrent || !run,
     error: isCurrent ? loaded.error : null,
     isRetrying,
     retryError,
     onReload: () => setRefreshKey((key) => key + 1),
     onRerun: () => void rerun(),
+    onExplanationRetry: (hypothesisId) => void retryExplanation(hypothesisId),
   };
 }

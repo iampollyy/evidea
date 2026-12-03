@@ -1,5 +1,6 @@
 import { NEW_CASE_COPY, NEW_CASE_STEPS } from '@/constants/newCase.constants';
 import type { AnamnesisValues, VitalSignsValues } from '@/shared/types/cases.types';
+import type { FormErrors } from '@/shared/types/forms.types';
 import type { LabResult } from '@/shared/types/labResults.types';
 import type { NewCaseStep } from '@/shared/types/newCase.types';
 import type { ProgressStepStatus } from '@/shared/types/predictions.types';
@@ -20,7 +21,8 @@ export interface NewCaseWizardProps {
   step: NewCaseStep;
   vitals: VitalSignsValues | null;
   anamnesis: AnamnesisValues | null;
-  anamnesisError: string | null;
+  anamnesisErrors: FormErrors<AnamnesisValues>;
+  vitalsErrors: FormErrors<VitalSignsValues>;
   labResults: LabResult[];
   labError: string | null;
   isSubmitting: boolean;
@@ -43,7 +45,8 @@ export function NewCaseWizard({
   step,
   vitals,
   anamnesis,
-  anamnesisError,
+  anamnesisErrors,
+  vitalsErrors,
   labResults,
   labError,
   isSubmitting,
@@ -77,13 +80,21 @@ export function NewCaseWizard({
       <PatientBanner patient={patient} />
 
       {step === 'vitals' && (
-        <VitalSignsForm vitals={vitals} isEditing onCancel={onCancel} onSave={onVitalsSave} />
+        <VitalSignsForm
+          vitals={vitals}
+          isEditing
+          saveError={submitError}
+          fieldErrors={vitalsErrors}
+          onCancel={onCancel}
+          onSave={onVitalsSave}
+        />
       )}
 
       {step === 'anamnesis' && (
         <AnamnesisForm
           anamnesis={anamnesis}
-          saveError={anamnesisError}
+          saveError={submitError}
+          fieldErrors={anamnesisErrors}
           onCancel={onBack}
           onSave={onAnamnesisSave}
         />

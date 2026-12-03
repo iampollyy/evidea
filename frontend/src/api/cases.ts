@@ -9,7 +9,7 @@ import type {
   LabReportResult,
   VitalSignsRecord,
 } from '@/shared/types/cases.types';
-import { getJson, readErrorCode, sendJson } from '@/utils/http';
+import { getJson, sendJson } from '@/utils/http';
 import { isNullableString, isOneOf, isRecord } from '@/utils/typeGuards';
 
 const API_URL = '/api/v1';
@@ -35,17 +35,6 @@ function patientUrl(patientId: string, path: string) {
 
 function caseUrl(caseId: string, path = '') {
   return `${API_URL}/cases/${encodeURIComponent(caseId)}${path}`;
-}
-
-async function throwCaseError(response: Response, action: string): Promise<never> {
-  if (response.status === 409) {
-    const code = await readErrorCode(response);
-    throw new Error((code && CASE_CONFLICTS[code]) ?? `${action}: conflict with existing data.`);
-  }
-  if (response.status === 422) {
-    throw new Error(`${action}: some fields are invalid.`);
-  }
-  throw new Error(`${action}: HTTP ${response.status}`);
 }
 
 function isVitalSignsRecord(value: unknown): value is VitalSignsRecord {
@@ -212,10 +201,11 @@ export async function createCase(
   const response = await sendJson(
     patientUrl(patientId, 'cases'),
     'POST',
+    action,
     { anamnesis, vitalSigns, labReports: [] },
     signal,
+    CASE_CONFLICTS,
   );
-  if (!response.ok) return throwCaseError(response, action);
   return toCaseDetail(await response.json(), action);
 }
 
@@ -225,8 +215,14 @@ export async function replaceAnamnesis(
   signal?: AbortSignal,
 ): Promise<AnamnesisValues> {
   const action = 'Unable to save anamnesis';
-  const response = await sendJson(caseUrl(caseId, '/anamnesis'), 'PUT', anamnesis, signal);
-  if (!response.ok) return throwCaseError(response, action);
+  const response = await sendJson(
+    caseUrl(caseId, '/anamnesis'),
+    'PUT',
+    action,
+    anamnesis,
+    signal,
+    CASE_CONFLICTS,
+  );
   const body: unknown = await response.json();
   if (!isAnamnesis(body)) {
     throw new Error(`${action}: invalid response`);

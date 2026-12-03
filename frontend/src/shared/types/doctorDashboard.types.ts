@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react';
 
 import type { LayoutOption } from '@/shared/ui/atoms/LayoutOptions/LayoutOptions';
 import type { PatientsGridPatient } from '@/shared/ui/components/PatientsGrid/PatientsGrid';
-import type { AddPatientFormValues } from './forms.types';
+import type { AddPatientFormValues, FormErrors } from './forms.types';
 import type { PatientStatus } from './patients.types';
 
 export interface PatientFilters {
@@ -23,6 +23,7 @@ export interface DoctorDashboardProps {
   isAddPatientOpen?: boolean;
   isAddingPatient?: boolean;
   addPatientError?: string | null;
+  addPatientFieldErrors?: FormErrors<AddPatientFormValues>;
   onRetry?: () => void;
   onFiltersChange?: (patch: Partial<PatientFilters>) => void;
   onLayoutChange?: (layout: LayoutOption) => void;

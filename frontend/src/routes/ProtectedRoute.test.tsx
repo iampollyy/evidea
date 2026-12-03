@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCurrentUser } from '@/api/auth';
+import { sessionExpired } from '@/store/sessionSlice';
 import { createUser } from '@/test/fixtures';
 import { renderWithProviders } from '@/test/render';
 import { ROUTES } from './paths';
@@ -68,5 +69,22 @@ describe('ProtectedRoute', () => {
 
     expect(await screen.findByRole('heading', { name: 'Private area' })).toBeInTheDocument();
     expect(getCurrentUserMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks to sign in again when the session expires and returns to the page afterwards', async () => {
+    getCurrentUserMock.mockResolvedValue(createUser());
+    const { store, user } = renderGuardedRoute();
+    expect(await screen.findByRole('heading', { name: 'Private area' })).toBeInTheDocument();
+
+    act(() => {
+      store.dispatch(sessionExpired());
+    });
+
+    expect(screen.getByRole('dialog', { name: 'Your session has expired' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Private area' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Sign in again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Login page' })).toBeInTheDocument();
   });
 });

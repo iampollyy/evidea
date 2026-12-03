@@ -1,6 +1,7 @@
 import type {
   DiseaseHypothesis,
   EvidenceFactor,
+  ExplanationState,
   HypothesisExplanation,
 } from '@/shared/types/predictions.types';
 
@@ -134,3 +135,10 @@ export const explanationsMock: Record<string, HypothesisExplanation> = {
     ],
   },
 };
+
+export const explanationStatesMock: Record<string, ExplanationState> = Object.fromEntries(
+  Object.entries(explanationsMock).map(([id, explanation]) => [
+    id,
+    { status: 'ready', explanation },
+  ]),
+);

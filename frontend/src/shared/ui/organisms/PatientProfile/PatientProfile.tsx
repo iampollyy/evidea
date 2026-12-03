@@ -91,6 +91,7 @@ export function PatientProfile({
                   anamnesis={anamnesis.anamnesis}
                   isSaving={anamnesis.isSaving}
                   saveError={anamnesis.saveError}
+                  fieldErrors={anamnesis.fieldErrors}
                   onSave={anamnesis.onSave}
                 />
                 {anamnesis.notice && (

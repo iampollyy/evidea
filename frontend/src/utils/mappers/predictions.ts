@@ -8,8 +8,8 @@ import type {
 } from '@/shared/types/predictions.types';
 import { formatLabValue } from './labReports';
 
-function toContributions(record: ExplanationRecord | undefined): FeatureContribution[] {
-  if (!record) return [];
+function toContributions(record: ExplanationRecord | undefined): FeatureContribution[] | null {
+  if (!record) return null;
   return [
     ...record.textFeatures.map(({ token, shapValue }) => ({
       id: `clinical:${token}`,

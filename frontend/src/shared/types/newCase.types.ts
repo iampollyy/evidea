@@ -1,6 +1,7 @@
 import type { NEW_CASE_STEPS } from '@/constants/newCase.constants';
 import type { PatientBannerPatient } from '@/shared/ui/components/PatientBanner/PatientBanner';
 import type { AnamnesisValues, LabReport, VitalSignsValues } from './cases.types';
+import type { FormErrors } from './forms.types';
 import type { LabResult } from './labResults.types';
 import type { PatientDetail } from './patients.types';
 
@@ -11,7 +12,8 @@ export interface NewCaseData {
   step: NewCaseStep;
   vitals: VitalSignsValues | null;
   anamnesis: AnamnesisValues | null;
-  anamnesisError: string | null;
+  anamnesisErrors: FormErrors<AnamnesisValues>;
+  vitalsErrors: FormErrors<VitalSignsValues>;
   labResults: LabResult[];
   labError: string | null;
   isSubmitting: boolean;

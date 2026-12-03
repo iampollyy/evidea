@@ -17,11 +17,13 @@ export const IDLE_SECTION_STATE: ProfileSectionState = {
   isEditing: false,
   isSaving: false,
   saveError: null,
+  fieldErrors: {},
 };
 
 export const IDLE_ANAMNESIS_STATE: AnamnesisSectionState = {
   isSaving: false,
   saveError: null,
+  fieldErrors: {},
   notice: null,
 };
 
