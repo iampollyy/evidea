@@ -11,6 +11,16 @@ python -m venv .venv
 pip install -e .
 ```
 
+## Tests
+
+```bash
+pip install -e ".[dev]"
+ruff check .
+pytest --cov
+```
+
+The tests use synthetic data and small XML, OBO and CSV fixtures, so they run without MIMIC-IV or Orphadata. CI runs them on every push and fails below 70% coverage of `src/evidea_ml`.
+
 ## Step 1: disease selection
 
 Download the sources into `data/raw/` (not committed):
@@ -117,34 +127,65 @@ Outputs in `data/mimic/` (gitignored):
 
 `admission_icd10` marks admissions coded with ICD-10. Model quality is also reported on these admissions only, because lab practice changed between the ICD-9 and ICD-10 years and controls come only from ICD-10 years.
 
-## Step 6: training and validation
+## Step 6: training, validation and test
 
 ```bash
 python scripts/train_model.py
 ```
 
-One gradient boosting classifier (`HistGradientBoostingClassifier`, balanced class weights, missing values handled natively) per disease with at least `--min-patients` (default 15) patients, trained one-vs-rest against all other patients. Quality is measured with stratified `--folds`-fold cross-validation (default 5); every patient is scored by models that did not see them. The final models are then trained on all rows.
+One gradient boosting classifier (`HistGradientBoostingClassifier`, balanced class weights, missing values handled natively, no early stopping) per disease with at least `--min-patients` (default 15) patients, trained one-vs-rest against all other patients.
 
-Balanced class weights make the raw scores much higher than the real share of patients with the disease, and the scores of different diseases are not comparable. Each disease therefore gets a Platt calibration: a logistic regression from the out-of-fold log-odds to the label. Its quality is measured with a nested cross-validation of the calibration itself, the stored calibration is then fitted on all out-of-fold scores. Calibrated scores are probabilities for the training population (inpatients, about a quarter of them with one of the diseases), not for the general population.
+The rows are split once, stratified by the rarest modelled disease of each patient:
 
-Metrics are reported for all patients and for ICD-10 coded admissions only:
+| Part | Share | Used for |
+|---|---|---|
+| Training set | 80% | stratified `--folds`-fold cross-validation (default 5): every training patient is scored by models that did not see them. These out-of-fold scores are the **validation** results, fit the calibration and choose the decision thresholds. The final models are then trained on the whole training set |
+| Test set | `--test-size` (default 20%) | scored once by the final models. Nothing is tuned on it |
+
+The deployed model is exactly the model evaluated on the test set.
+
+Balanced class weights make the raw scores much higher than the real share of patients with the disease, and the scores of different diseases are not comparable. Each disease therefore gets a Platt calibration: a logistic regression from the out-of-fold log-odds to the label. Its validation quality is measured with a nested cross-validation of the calibration itself; the stored calibration is fitted on all out-of-fold scores and applied unchanged to the test set. Calibrated scores are probabilities for the training population (inpatients, about a quarter of them with one of the diseases), not for the general population.
+
+For precision, recall, F1 and confusion matrices every disease gets a decision threshold: the calibrated score that maximises F1 on the validation scores. EVIDEA itself ranks hypotheses and does not use the thresholds.
+
+Metrics are reported for validation and test, each for all patients and for ICD-10 coded admissions only:
 
 | Metric | Meaning |
 |---|---|
 | ROC AUC | how well a disease model separates its patients from everyone else, 0.5 is chance |
 | Average precision | precision over recall; compare with the disease prevalence, which is the chance level |
+| Precision, recall, F1 | at the validation threshold, with the confusion matrix counts (tp, fp, fn, tn) |
 | top-k | share of labelled patients whose true disease is among the k highest scored diseases, for raw and calibrated scores |
 | Brier score | mean squared error of the score as a probability, lower is better; raw and calibrated |
 | mean score | mean raw and calibrated score; a calibrated model is close to the prevalence |
+
+During cross-validation the ROC AUC is also recorded after 10, 25, 50, 100, 150, 200, 250 and 300 boosting iterations on the training and validation folds, to check the number of iterations.
 
 Outputs in `artifacts/` (gitignored):
 
 | File | Content |
 |---|---|
 | `model.joblib` | feature names, diseases, one fitted model and its calibration (slope, intercept) per disease |
-| `metrics.json` | parameters and cross-validated metrics for both subsets |
-| `metrics_by_disease.csv` | per-disease metrics for both subsets |
-| `oof_scores.npz` | out-of-fold raw and calibrated scores with labels, for further analysis without retraining |
+| `metrics.json` | split sizes, hyperparameters, per-fold and per-iteration ROC AUC, validation and test metrics for both subsets |
+| `metrics_by_disease.csv` | per-disease metrics by split and subset |
+| `scores.npz` | raw and calibrated scores of every row (out-of-fold for training rows), labels, split indices, thresholds |
+
+## Step 6a: learning curve, ablation and figures
+
+```bash
+pip install -e ".[report]"
+python scripts/learning_curve.py
+python scripts/ablation.py
+python scripts/evaluate_model.py
+```
+
+| Script | What it does | Output |
+|---|---|---|
+| `learning_curve.py` | splits the training set into 80% fit and 20% validation, trains on 10, 25, 50, 75 and 100% of the fit part and measures macro ROC AUC on both | `artifacts/learning_curve.json` |
+| `ablation.py` | 3-fold cross-validation on the training set for each preprocessing variant: deployed setup, standard scaling, median imputation, last value only, no class weights | `artifacts/ablation.json` |
+| `evaluate_model.py` | draws the figures of the report from `metrics.json`, `scores.npz` and `learning_curve.json` | `docs/figures/*.png` |
+
+The figures contain only aggregated results, no MIMIC-IV rows.
 
 ## Step 7: lab mapping to the EVIDEA catalogue
 
@@ -174,7 +215,7 @@ Renames the lab features from MIMIC-IV item ids to EVIDEA analyte codes (`51222_
 | File | Content |
 |---|---|
 | `evidea_model.joblib` | name, version, scikit-learn version, feature names, unit of every lab code, one model and its calibration per disease |
-| `register_model.sql` | adds the model to `model_versions` with its ICD-10 subset metrics and makes it the active model; adds or activates every disease the model scores, with name, ICD-10 code and inheritance from `selected_diseases.csv` |
+| `register_model.sql` | adds the model to `model_versions` with its test set metrics on ICD-10 coded admissions and makes it the active model; adds or activates every disease the model scores, with name, ICD-10 code and inheritance from `selected_diseases.csv` |
 
 Apply it as the database owner after `demo_seed.sql`, which activates the demo stub again:
 
