@@ -6,8 +6,8 @@ ENV PIP_NO_CACHE_DIR=1 \
 
 RUN python -m venv /opt/venv
 
-COPY requirements.txt ./
-RUN pip install -r requirements.txt \
+COPY requirements.lock ./
+RUN pip install --no-deps --require-hashes --only-binary :all: -r requirements.lock \
     && pip uninstall --yes pip
 
 FROM python:3.12-slim AS runtime

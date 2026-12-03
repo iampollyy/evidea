@@ -216,6 +216,34 @@ Static security analysis: `pip-audit` for Python dependencies, `npm audit` for f
 dependencies, Ruff Bandit rules (`S`) for Python code, and SonarCloud security rules for all code.
 Workflows get read-only repository access by default; only the `docker` job may write packages.
 
+Supply chain:
+
+- Every third-party action is pinned to a full commit SHA, so a moved or hijacked tag cannot change
+  what runs in the pipeline. All pinned actions run on Node.js 24.
+- Python images install dependencies from `requirements.lock` with `--require-hashes` and
+  `--only-binary :all:`: every package, including transitive ones, has an exact version and a
+  checked hash, and no package runs setup scripts during the build. `requirements.txt` stays the
+  short list of direct dependencies for local development and CI tests.
+
+| Action                              | Version |
+| :---------------------------------- | :------ |
+| `actions/checkout`                  | v7.0.1  |
+| `actions/setup-python`              | v7.1.0  |
+| `actions/setup-node`                | v7.2.0  |
+| `actions/upload-artifact`           | v7.0.2  |
+| `actions/download-artifact`         | v8.0.2  |
+| `SonarSource/sonarqube-scan-action` | v8.5.1  |
+| `docker/setup-buildx-action`        | v4.4.1  |
+| `docker/login-action`               | v4.8.0  |
+| `docker/build-push-action`          | v7.4.0  |
+
+After changing `requirements.txt` in `backend/app` or `backend/db`, regenerate the lock files on
+Linux with Python 3.12 (from the repository root):
+
+```bash
+docker run --rm -v "$PWD/backend:/w" -w /w python:3.12-slim sh -c   'pip install -q pip-tools && for d in app db; do pip-compile -q --generate-hashes --allow-unsafe --strip-extras --no-header --no-annotate -o $d/requirements.lock $d/requirements.txt; done'
+```
+
 ## Quality gates
 
 | Gate                    | Where enforced                                                   | Rule                                                                                                                            |

@@ -7,8 +7,8 @@ ENV PIP_NO_CACHE_DIR=1 \
 WORKDIR /build
 RUN python -m venv /opt/venv
 
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
+COPY requirements.lock ./
+RUN pip install --no-deps --require-hashes --only-binary :all: -r requirements.lock
 
 COPY pyproject.toml ./
 COPY src ./src

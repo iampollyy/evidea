@@ -21,7 +21,7 @@ new_tag="$IMAGE_TAG"
 current_tag() {
   local container
   container="$(docker compose ps -q api 2>/dev/null || true)"
-  if [ -n "$container" ]; then
+  if [[ -n "$container" ]]; then
     docker inspect --format '{{.Config.Image}}' "$container" | sed 's/.*://'
   fi
 }
@@ -46,7 +46,7 @@ if docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180 &&
 fi
 echo "::endgroup::"
 
-if [ "$deployed" = "1" ]; then
+if [[ "$deployed" == "1" ]]; then
   docker compose ps
   {
     echo "### Deployment"
@@ -63,7 +63,7 @@ echo "::error::Deployment of $new_tag failed the health check"
 docker compose ps --all || true
 docker compose logs --tail 100 migrate api worker web || true
 
-if [ -n "$previous_tag" ] && [ "$previous_tag" != "$new_tag" ]; then
+if [[ -n "$previous_tag" && "$previous_tag" != "$new_tag" ]]; then
   echo "::group::Roll back to $previous_tag"
   export IMAGE_TAG="$previous_tag"
   if docker compose up -d --no-build --no-deps --wait --wait-timeout 180 api worker web && smoke_test; then

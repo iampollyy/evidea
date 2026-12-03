@@ -12,6 +12,8 @@ contract version, and database migration sequence are tracked separately.
   self-hosted runner with health checks and rollback, test and coverage summaries on run pages,
   SonarCloud quality gate, CODEOWNERS, pull request template and the
   [CI/CD documentation](docs/ci-cd.md).
+- Supply-chain hardening: GitHub Actions pinned to commit SHAs (Node.js 24 versions) and Python
+  images installed from hash-locked `requirements.lock` files using binary wheels only.
 - Getting-started and end-to-end API integration guides.
 - System architecture and prediction-workflow diagrams.
 - API error, pagination, and versioning guides.
