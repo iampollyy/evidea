@@ -1,9 +1,11 @@
-from collections.abc import Mapping, Sequence
+import logging
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 from uuid import uuid4
 
 import pytest
+import structlog
 from sqlalchemy.orm import Session, sessionmaker
 from structlog.testing import capture_logs
 
@@ -27,6 +29,14 @@ SNAPSHOT = {
     ],
     "demographics": {"age_years": 52, "sex": "female"},
 }
+
+
+@pytest.fixture(autouse=True)
+def log_every_level() -> Iterator[None]:
+    previous = structlog.get_config()
+    structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.DEBUG))
+    yield
+    structlog.configure(**previous)
 
 
 class BrokenModel(StubModel):
