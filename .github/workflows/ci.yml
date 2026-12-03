@@ -361,7 +361,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy and health check (rolls back on failure)
-        shell: bash
+        shell: powershell
         env:
           IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/evidea
           IMAGE_TAG: ${{ github.sha }}
@@ -369,4 +369,4 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           EVIDEA_APP_PASSWORD: ${{ secrets.EVIDEA_APP_PASSWORD }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
-        run: bash .github/scripts/deploy.sh
+        run: '& "$env:ProgramFiles\Git\bin\bash.exe" .github/scripts/deploy.sh'
