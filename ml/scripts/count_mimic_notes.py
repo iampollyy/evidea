@@ -31,7 +31,7 @@ def variants(term: str) -> set[str]:
     stem = TYPE_SUFFIX.sub("", base)
     if stem != base:
         result.add(stem)
-    for value in list(result):
+    for value in result.copy():
         match = EPONYM.match(value)
         if match and not match.group(1).endswith("s"):
             result.add(f"{match.group(1)}'s {value[len(match.group(1)) + 1:]}")

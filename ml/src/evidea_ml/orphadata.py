@@ -46,10 +46,13 @@ def _text(element: ET.Element, path: str) -> str:
 
 def _disorders(path: Path) -> Iterator[ET.Element]:
     for _, element in ET.iterparse(path, events=("end",)):
-        if element.tag == "Disorder" and element.find("OrphaCode") is not None:
-            if element.find("DisorderType") is not None:
-                yield element
-                element.clear()
+        if (
+            element.tag == "Disorder"
+            and element.find("OrphaCode") is not None
+            and element.find("DisorderType") is not None
+        ):
+            yield element
+            element.clear()
 
 
 def release_of(path: Path) -> Release:
