@@ -23,6 +23,8 @@ contract version, and database migration sequence are tracked separately.
 - Frontend: new-case wizard (vital signs → anamnesis → lab data), anamnesis, laboratory and
   diagnostic tabs in the patient profile, submit for analysis, run progress, results and a
   run-error screen with retry.
+- Frontend: Playwright end-to-end test from the patient card to the diagnostic report, run on
+  desktop and at 412 px in CI.
 
 ### Changed
 
@@ -31,6 +33,12 @@ contract version, and database migration sequence are tracked separately.
   virtual environment and runtime files, without pip or source code.
 - Docker Compose image names take `IMAGE_PREFIX` and `IMAGE_TAG`, so the same file runs local
   builds and registry images.
+- Frontend: API errors are handled in one place. An expired session opens a "Sign in again"
+  dialog that returns to the page, validation errors are shown next to their fields, and a failed
+  explanation load is told apart from a method that was not computed.
+- Frontend: reports from the demo stub model show a demo-mode banner and are no longer labelled
+  as Transformer or Gradient Boosting output. The stub adds `demo: true` to explanation data.
+- Frontend: patient profile tabs wrap on narrow screens instead of scrolling.
 - Frontend: the Clinical History profile tab is removed; case statuses are now Analyzed,
   In progress, Failed and Not analyzed; overview vital signs are read-only.
 - `GET /patients/{patientId}/lab-reports`: the patient's full lab history, newest first.

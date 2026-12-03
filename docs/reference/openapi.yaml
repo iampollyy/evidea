@@ -2004,7 +2004,9 @@ components:
         summary: { type: [string, 'null'] }
         data:
           type: object
-          description: Feature contributions; structure depends on the model version.
+          description: >-
+            Feature contributions; structure depends on the model version. Explanations from the
+            demo stub model carry `demo: true`.
           additionalProperties: true
         createdAt: { type: string, format: date-time }
 
