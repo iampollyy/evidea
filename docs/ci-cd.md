@@ -183,7 +183,9 @@ Only one deployment runs at a time.
 
 ### Setting up the self-hosted runner
 
-1. Install Docker Desktop and Git for Windows (the job uses Git Bash).
+1. Install Docker Desktop and Git for Windows. The job calls Git Bash by its full path
+   (`C:\Program Files\Git\bin\bash.exe`): a plain `bash` on Windows resolves to the WSL launcher,
+   and the `docker-desktop` WSL distribution has no `/bin/bash`.
 2. Repository **Settings → Actions → Runners → New self-hosted runner**, pick the OS and follow the
    commands. When asked for labels, add `evidea`.
 3. Start the runner with `run.cmd` in a logged-in session, so it can reach Docker Desktop.
