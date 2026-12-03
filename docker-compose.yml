@@ -32,6 +32,7 @@ services:
 
   migrate:
     build: ./backend/db
+    image: ${IMAGE_PREFIX:-evidea}-migrate:${IMAGE_TAG:-latest}
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/evidea
       EVIDEA_APP_PASSWORD: ${EVIDEA_APP_PASSWORD}
@@ -47,7 +48,7 @@ services:
       context: ./backend/app
       additional_contexts:
         contract: ./docs/reference
-    image: evidea-backend:latest
+    image: ${IMAGE_PREFIX:-evidea}-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment: *api-environment
     volumes:
@@ -57,7 +58,7 @@ services:
         condition: service_completed_successfully
 
   worker:
-    image: evidea-backend:latest
+    image: ${IMAGE_PREFIX:-evidea}-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     command: ["python", "-m", "evidea.worker"]
     environment:
@@ -73,6 +74,7 @@ services:
 
   web:
     build: ./frontend
+    image: ${IMAGE_PREFIX:-evidea}-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"
