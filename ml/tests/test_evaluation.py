@@ -1,0 +1,92 @@
+import numpy as np
+
+from evidea_ml.evaluation import (
+    best_thresholds,
+    disease_metrics,
+    evaluate,
+    ranking,
+    threshold_metrics,
+    top1_confusion,
+)
+
+
+def test_threshold_metrics_count_the_confusion_matrix() -> None:
+    y = np.array([1, 1, 0, 0, 1])
+    scores = np.array([0.9, 0.2, 0.7, 0.1, 0.6])
+    result = threshold_metrics(y, scores, 0.5)
+
+    assert (result["tp"], result["fp"], result["fn"], result["tn"]) == (2, 1, 1, 1)
+    assert result["precision"] == 0.667
+    assert result["recall"] == 0.667
+    assert result["f1"] == 0.667
+
+
+def test_threshold_metrics_without_positive_predictions() -> None:
+    result = threshold_metrics(np.array([1, 0]), np.array([0.1, 0.2]), 0.9)
+    assert (result["precision"], result["recall"], result["f1"]) == (0.0, 0.0, 0.0)
+
+
+def test_best_threshold_maximises_f1() -> None:
+    y = np.array([[0, 0], [0, 0], [1, 0], [1, 0]])
+    scores = np.array([[0.1, 0.1], [0.3, 0.2], [0.4, 0.3], [0.8, 0.4]])
+    thresholds = best_thresholds(y, scores)
+
+    assert thresholds[0] == 0.4
+    assert thresholds[1] == 0.5
+
+
+def test_ranking_takes_the_best_ranked_true_disease() -> None:
+    scores = np.array([[0.1, 0.9, 0.5], [0.9, 0.2, 0.1], [0.2, 0.1, 0.3]])
+    truth = [{0, 2}, {0}, {1}]
+    result = ranking(scores, truth, np.arange(3))
+
+    assert result["top_1"] == 0.333
+    assert result["top_3"] == 1.0
+    assert result["median_rank"] == 2.0
+
+
+def test_top1_confusion_counts_single_label_cases() -> None:
+    scores = np.array([[0.9, 0.1], [0.3, 0.7], [0.6, 0.4], [0.2, 0.8]])
+    truth = [{0}, {0}, {1}, {0, 1}]
+    matrix = top1_confusion(scores, truth, np.arange(4), 2)
+
+    assert matrix.tolist() == [[1, 1], [1, 0]]
+
+
+def test_disease_metrics_on_a_perfect_ranking() -> None:
+    y = np.array([0, 0, 1, 1])
+    scores = np.array([0.1, 0.2, 0.8, 0.9])
+    result = disease_metrics(y, scores, scores)
+
+    assert result["roc_auc"] == 1.0
+    assert result["average_precision"] == 1.0
+    assert result["prevalence"] == 0.5
+
+
+def test_evaluate_reports_macro_metrics_for_the_masked_rows() -> None:
+    y = np.array([[1, 0], [1, 0], [0, 1], [0, 1], [0, 0], [0, 0], [0, 1]])
+    scores = np.array(
+        [[0.9, 0.1], [0.8, 0.2], [0.1, 0.7], [0.2, 0.9], [0.1, 0.1], [0.3, 0.2], [0.1, 0.6]]
+    )
+    truth = [{0}, {0}, {1}, {1}, set(), set(), {1}]
+    mask = np.array([True] * 6 + [False])
+    result = evaluate(
+        y, scores, scores, truth, mask, ["A", "B"], {"A": "Alpha"}, np.array([0.5, 0.5])
+    )
+
+    assert result["rows"] == 6
+    assert result["macro_roc_auc"] == 1.0
+    assert result["macro_f1"] == 1.0
+    assert result["ranking_among_cases"]["patients"] == 4
+    assert result["diseases"]["A"]["name"] == "Alpha"
+    assert result["diseases"]["B"]["tp"] == 2
+
+
+def test_evaluate_without_thresholds_skips_rare_diseases() -> None:
+    y = np.array([[1, 1], [1, 0], [0, 0], [0, 0]])
+    scores = np.array([[0.9, 0.9], [0.8, 0.1], [0.1, 0.1], [0.2, 0.2]])
+    truth = [{0, 1}, {0}, set(), set()]
+    result = evaluate(y, scores, scores, truth, np.ones(4, dtype=bool), ["A", "B"], {})
+
+    assert list(result["diseases"]) == ["A"]
+    assert "macro_f1" not in result
