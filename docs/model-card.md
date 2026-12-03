@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Model | `evidea-gbm`, version `1.0.0+202612012040` |
-| Trained | 2026-12-01, scikit-learn 1.9.1, seed 42 |
+| Model | `evidea-gbm`, version `1.0.0+202612022158` |
+| Trained | 2026-12-02, scikit-learn 1.9.1, seed 42 |
 | Type | 23 one-vs-rest gradient boosting classifiers with Platt calibration |
 | Input | Lab results of a clinical case, age, sex |
 | Output | Up to 5 ranked rare disease hypotheses, a calibrated score and a SHAP explanation for each |
@@ -43,58 +43,59 @@ MIMIC-IV (hosp module) and MIMIC-IV-Note, used under the PhysioNet credentialed 
 
 ## Model
 
-For each disease a `HistGradientBoostingClassifier` (300 iterations, learning rate 0.05, 15 leaves, balanced class weights) separates its patients from all other rows.
+For each disease a `HistGradientBoostingClassifier` (300 iterations, learning rate 0.05, 15 leaves, L2 regularisation 1.0, balanced class weights, no early stopping) separates its patients from all other rows. Why these values are used is explained in the [ML report](ml-report.md#43-hyperparameters).
 
 Balanced class weights push the raw scores away from the real share of patients with the disease, differently for each disease. Each disease model is therefore followed by a Platt calibration: a logistic regression from the out-of-fold log-odds to the label. The calibrated score is a probability for the training population and can be compared between diseases.
 
 ## Evaluation
 
-Stratified 5-fold cross-validation: every patient is scored by models that never saw them. The calibration is evaluated with a nested cross-validation on the out-of-fold scores. Results below are for ICD-10 coded admissions (2,581 cases), because the controls come only from the ICD-10 years.
+The patients are split once, stratified by disease: 80% (9,675) for training and 20% (2,419) as a held-out test set. Within the training set, 5-fold cross-validation scores every patient with models that never saw them; these **validation** scores fit the calibration and the decision thresholds. The final models are trained on the whole training set and scored once on the **test** set, which nothing was tuned on. The deployed model is exactly the tested one. Results below are for ICD-10 coded admissions, because the controls come only from the ICD-10 years. The full analysis with figures is in the [ML report](ml-report.md).
 
-| Metric | Value |
-|---|---|
-| Macro ROC AUC | 0.79 |
-| Macro average precision | 0.17 |
-| Brier score, raw → calibrated | 0.0080 → 0.0068 |
-| True disease ranked 1st among the 23 | 66% |
-| True disease in the top 3 | 80% |
-| True disease in the top 5 | 87% |
+| Metric | Validation | Test |
+|---|---|---|
+| Macro ROC AUC | 0.79 | 0.82 |
+| Macro average precision | 0.15 | 0.22 |
+| Macro precision / recall / F1 at the validation threshold | 0.22 / 0.24 / 0.19 | 0.21 / 0.28 / 0.20 |
+| Brier score, raw → calibrated | 0.0078 → 0.0069 | 0.0081 → 0.0069 |
+| True disease ranked 1st among the 23 | 65% | 67% |
+| True disease in the top 3 | 79% | 82% |
+| True disease in the top 5 | 85% | 89% |
 
 The ranking metrics are measured only on patients who have one of the 23 diseases. They show how well the model tells these diseases apart, not how well it tells a sick patient from a healthy one; for that, see ROC AUC and average precision.
 
-| Disease | Patients | ROC AUC | Average precision | Prevalence |
-|---|---|---|---|---|
-| Essential thrombocythemia | 1,222 | 0.95 | 0.750 | 0.1035 |
-| Multiple myeloma | 785 | 0.88 | 0.416 | 0.0412 |
-| Primary biliary cholangitis | 188 | 0.83 | 0.111 | 0.0120 |
-| Chronic myeloid leukemia | 181 | 0.77 | 0.400 | 0.0114 |
-| Polycythemia vera | 174 | 0.87 | 0.315 | 0.0152 |
-| Giant cell arteritis | 171 | 0.81 | 0.065 | 0.0045 |
-| Acute liver failure | 166 | 0.94 | 0.361 | 0.0061 |
-| Budd-Chiari syndrome | 93 | 0.85 | 0.107 | 0.0077 |
-| Granulomatosis with polyangiitis | 67 | 0.71 | 0.025 | 0.0051 |
-| Waldenström macroglobulinemia | 58 | 0.77 | 0.037 | 0.0051 |
-| Sweet syndrome | 55 | 0.81 | 0.097 | 0.0035 |
-| MALT lymphoma | 53 | 0.59 | 0.006 | 0.0038 |
-| Acute promyelocytic leukemia | 47 | 0.96 | 0.718 | 0.0023 |
-| Microscopic polyangiitis | 27 | 0.85 | 0.062 | 0.0020 |
-| Eosinophilic granulomatosis with polyangiitis | 26 | 0.60 | 0.011 | 0.0023 |
-| Adult-onset Still disease | 25 | 0.84 | 0.050 | 0.0020 |
-| Systemic-onset juvenile idiopathic arthritis | 24 | 0.65 | 0.005 | 0.0014 |
-| Takayasu arteritis | 23 | 0.56 | 0.006 | 0.0020 |
-| Neuroleptic malignant syndrome | 23 | 0.82 | 0.098 | 0.0011 |
-| Hereditary spherocytosis | 20 | 0.80 | 0.011 | 0.0016 |
-| Behçet disease | 17 | 0.55 | 0.002 | 0.0014 |
-| Acute monoblastic/monocytic leukemia | 16 | 0.92 | 0.193 | 0.0013 |
-| Herpes simplex virus encephalitis | 15 | 0.77 | 0.013 | 0.0005 |
+| Disease | Patients | ROC AUC validation | ROC AUC test | Average precision test | Prevalence test |
+|---|---|---|---|---|---|
+| Essential thrombocythemia | 1,222 | 0.94 | 0.95 | 0.724 | 0.1031 |
+| Multiple myeloma | 785 | 0.87 | 0.88 | 0.478 | 0.0426 |
+| Primary biliary cholangitis | 188 | 0.82 | 0.89 | 0.181 | 0.0107 |
+| Chronic myeloid leukemia | 181 | 0.80 | 0.78 | 0.466 | 0.0116 |
+| Polycythemia vera | 174 | 0.83 | 0.87 | 0.341 | 0.0147 |
+| Giant cell arteritis | 171 | 0.77 | 0.77 | 0.016 | 0.0036 |
+| Acute liver failure | 166 | 0.95 | 0.93 | 0.351 | 0.0049 |
+| Budd-Chiari syndrome | 93 | 0.86 | 0.82 | 0.053 | 0.0071 |
+| Granulomatosis with polyangiitis | 67 | 0.65 | 0.87 | 0.082 | 0.0049 |
+| Waldenström macroglobulinemia | 58 | 0.76 | 0.75 | 0.028 | 0.0049 |
+| Sweet syndrome | 55 | 0.81 | 0.88 | 0.239 | 0.0031 |
+| MALT lymphoma | 53 | 0.66 | 0.65 | 0.010 | 0.0040 |
+| Acute promyelocytic leukemia | 47 | 1.00 | 0.86 | 0.822 | 0.0031 |
+| Microscopic polyangiitis | 27 | 0.87 | 0.84 | 0.096 | 0.0013 |
+| Eosinophilic granulomatosis with polyangiitis | 26 | 0.60 | 0.74 | 0.011 | 0.0022 |
+| Adult-onset Still disease | 25 | 0.80 | 0.79 | 0.214 | 0.0022 |
+| Systemic-onset juvenile idiopathic arthritis | 24 | 0.65 | 0.71 | 0.016 | 0.0013 |
+| Takayasu arteritis | 23 | 0.60 | 0.63 | 0.014 | 0.0022 |
+| Neuroleptic malignant syndrome | 23 | 0.88 | 0.77 | 0.087 | 0.0018 |
+| Hereditary spherocytosis | 20 | 0.88 | 0.73 | 0.004 | 0.0018 |
+| Behçet disease | 17 | 0.47 | 0.86 | 0.009 | 0.0013 |
+| Acute monoblastic/monocytic leukemia | 16 | 0.90 | 1.00 | 0.505 | 0.0013 |
+| Herpes simplex virus encephalitis | 15 | 0.67 | – | – | – |
 
 Patients are counted over all admissions; the other columns are for ICD-10 coded admissions. Average precision should be compared with the prevalence, which is its chance level.
 
 How to read the table:
 
 - Myeloproliferative and haematological diseases (essential thrombocythemia, polycythemia vera, leukaemias) score high partly because the diagnosis itself rests on blood counts. The model finds what a haematologist would see in the same values.
-- Takayasu arteritis, Behçet disease, MALT lymphoma and eosinophilic granulomatosis with polyangiitis are close to chance (ROC AUC 0.55–0.60): routine labs carry little signal for them. Their hypotheses should be treated as noise.
-- Diseases with fewer than 30 patients have wide uncertainty; a few patients more or less change their metrics noticeably.
+- Behçet disease, Takayasu arteritis and eosinophilic granulomatosis with polyangiitis are close to chance in validation (ROC AUC 0.47–0.60), and MALT lymphoma, granulomatosis with polyangiitis and systemic-onset juvenile idiopathic arthritis are not much better (0.65–0.66): routine labs carry little signal for them. Their hypotheses should be treated as noise.
+- The test set has only 3–5 patients of the rarest diseases, so their test metrics swing widely (Behçet disease: 0.47 in validation, 0.86 on 3 test patients). For them the validation column, which uses all training patients, is the better estimate.
 
 ## Inference in EVIDEA
 
@@ -139,4 +140,4 @@ python scripts/train_model.py
 python scripts/export_model.py
 ```
 
-Training takes about 50 minutes on a laptop CPU. `train_model.py` writes all metrics to `ml/artifacts/metrics.json` and `metrics_by_disease.csv`; `export_model.py` writes the model for the worker and the SQL that registers it.
+Training takes about 30 minutes on a laptop CPU. `train_model.py` writes all metrics to `ml/artifacts/metrics.json` and `metrics_by_disease.csv`; `export_model.py` writes the model for the worker and the SQL that registers it.

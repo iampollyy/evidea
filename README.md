@@ -14,6 +14,7 @@ EVIDEA is a web-based clinical decision support system that helps clinicians gen
 | Backend           | [backend/app/](backend/app/)       | [backend/app/README.md](backend/app/README.md)                                                                                                                    |
 | Database          | [backend/db/](backend/db/)         | [backend/db/README.md](backend/db/README.md), [backend/docs/](backend/docs/)                                                                                      |
 | API documentation | [docs/reference/](docs/reference/) | [docs/api/README.md](docs/api/README.md), OpenAPI contract [openapi.yaml](docs/reference/openapi.yaml), Swagger UI at `/api/v1/docs` on a running API (see below) |
+| Machine learning  | [ml/](ml/)                         | [ML report](docs/ml-report.md), [model card](docs/model-card.md), [ml/README.md](ml/README.md) (pipeline and reproduction)                                         |
 
 ## Tech stack
 
