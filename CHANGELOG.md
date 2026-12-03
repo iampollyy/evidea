@@ -8,6 +8,10 @@ contract version, and database migration sequence are tracked separately.
 
 ### Added
 
+- CI/CD: Docker images published to GHCR with commit-SHA tags, automatic deployment to a
+  self-hosted runner with health checks and rollback, test and coverage summaries on run pages,
+  SonarCloud quality gate, CODEOWNERS, pull request template and the
+  [CI/CD documentation](docs/ci-cd.md).
 - Getting-started and end-to-end API integration guides.
 - System architecture and prediction-workflow diagrams.
 - API error, pagination, and versioning guides.
@@ -20,6 +24,9 @@ contract version, and database migration sequence are tracked separately.
 
 ### Changed
 
+- CI passwords moved from workflow files to GitHub Secrets; workflows can be started manually.
+- Docker Compose image names take `IMAGE_PREFIX` and `IMAGE_TAG`, so the same file runs local
+  builds and registry images.
 - Frontend: the Clinical History profile tab is removed; case statuses are now Analyzed,
   In progress, Failed and Not analyzed; overview vital signs are read-only.
 - `GET /patients/{patientId}/lab-reports`: the patient's full lab history, newest first.

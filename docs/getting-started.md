@@ -82,6 +82,8 @@ See [frontend/README.md](../frontend/README.md) for available scripts and conven
 Database migration setup is in [backend/db/README.md](../backend/db/README.md). The
 [CI workflow](../.github/workflows/ci.yml) provisions PostgreSQL, installs backend development
 dependencies, applies migrations, runs unit and integration tests, and checks the OpenAPI contract.
+The whole pipeline, including image publishing and deployment, is described in
+[ci-cd.md](ci-cd.md).
 
 ## Troubleshooting
 
