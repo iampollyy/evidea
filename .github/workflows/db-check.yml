@@ -5,6 +5,7 @@ on:
     paths:
       - "backend/db/**"
       - ".github/workflows/db-check.yml"
+  workflow_dispatch:
   pull_request:
     paths:
       - "backend/db/**"
@@ -17,7 +18,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: evidea
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
           POSTGRES_DB: evidea
         ports:
           - 5432:5432
@@ -28,16 +29,16 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://postgres:evidea@localhost:5432/evidea
+      DATABASE_URL: postgresql://postgres:${{ secrets.CI_POSTGRES_PASSWORD }}@localhost:5432/evidea
 
     defaults:
       run:
         working-directory: backend/db
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
 

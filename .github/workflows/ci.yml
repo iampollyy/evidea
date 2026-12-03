@@ -3,13 +3,14 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   backend:
@@ -18,7 +19,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: evidea
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
           POSTGRES_DB: evidea
         ports:
           - 5432:5432
@@ -28,15 +29,15 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://postgres:evidea@localhost:5432/evidea
-      EVIDEA_APP_PASSWORD: ci-app-password
-      TEST_DATABASE_URL: postgresql://postgres:evidea@localhost:5432/evidea
-      TEST_DATABASE_APP_URL: postgresql://evidea_app:ci-app-password@localhost:5432/evidea
+      DATABASE_URL: postgresql://postgres:${{ secrets.CI_POSTGRES_PASSWORD }}@localhost:5432/evidea
+      EVIDEA_APP_PASSWORD: ${{ secrets.CI_APP_PASSWORD }}
+      TEST_DATABASE_URL: postgresql://postgres:${{ secrets.CI_POSTGRES_PASSWORD }}@localhost:5432/evidea
+      TEST_DATABASE_APP_URL: postgresql://evidea_app:${{ secrets.CI_APP_PASSWORD }}@localhost:5432/evidea
       REQUIRE_INTEGRATION_TESTS: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
           cache: pip
@@ -58,9 +59,11 @@ jobs:
 
       - name: Lint
         working-directory: backend/app
-        run: |
-          ruff check .
-          ruff format --check .
+        run: ruff check --output-format=github .
+
+      - name: Format check
+        working-directory: backend/app
+        run: ruff format --check .
 
       - name: Type check
         working-directory: backend/app
@@ -68,14 +71,24 @@ jobs:
 
       - name: Tests with coverage gate (80%)
         working-directory: backend/app
-        run: pytest --cov --cov-report=term --cov-report=xml
+        run: pytest --cov --cov-report=term --cov-report=xml --junitxml=junit.xml
+
+      - name: Test report
+        if: ${{ !cancelled() }}
+        working-directory: backend/app
+        run: |
+          python ../../.github/scripts/junit_summary.py "Backend tests" junit.xml
+          if [ -f .coverage ]; then
+            echo "### Backend coverage" >> "$GITHUB_STEP_SUMMARY"
+            coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
+          fi
 
       - name: Schemathesis contract and example tests
         env:
-          DATABASE_APP_URL: postgresql://evidea_app:ci-app-password@localhost:5432/evidea
-          JWT_SECRET: ci-contract-test-secret-0123456789-abcdefgh
+          DATABASE_APP_URL: postgresql://evidea_app:${{ secrets.CI_APP_PASSWORD }}@localhost:5432/evidea
+          JWT_SECRET: ${{ secrets.CI_JWT_SECRET }}
           COOKIE_SECURE: "false"
-          EVIDEA_USER_PASSWORD: "Contract#2026"
+          EVIDEA_USER_PASSWORD: ${{ secrets.CI_USER_PASSWORD }}
         run: |
           set -euo pipefail
           cd backend/app
@@ -99,14 +112,18 @@ jobs:
             exit 1
           fi
 
+          jq -n --arg password "$EVIDEA_USER_PASSWORD" \
+            '{email: "contract-admin@clinic.example", password: $password}' \
+            > "$RUNNER_TEMP/evidea-login.json"
           curl --fail --silent --show-error \
             --dump-header "$RUNNER_TEMP/evidea-login.headers" --output /dev/null \
             --header "Content-Type: application/json" \
-            --data '{"email":"contract-admin@clinic.example","password":"Contract#2026"}' \
+            --data "@$RUNNER_TEMP/evidea-login.json" \
             http://127.0.0.1:8000/api/v1/auth/login
           cookie="$(grep -i '^set-cookie:' "$RUNNER_TEMP/evidea-login.headers" \
             | head -n 1 | cut -d: -f2- | tr -d '\r' | sed 's/;.*//;s/^[[:space:]]*//')"
           test -n "$cookie"
+          echo "::add-mask::$cookie"
 
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c \
             "UPDATE model_versions SET is_active = FALSE; \
@@ -125,11 +142,13 @@ jobs:
         working-directory: backend/app
         run: pip-audit -r requirements.txt
 
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
         with:
-          name: backend-coverage
-          path: backend/app/coverage.xml
+          name: backend-test-reports
+          path: |
+            backend/app/coverage.xml
+            backend/app/junit.xml
           if-no-files-found: ignore
 
   ml:
@@ -138,9 +157,9 @@ jobs:
       run:
         working-directory: ml
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
           cache: pip
@@ -150,16 +169,27 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: Lint
-        run: ruff check .
+        run: ruff check --output-format=github .
 
       - name: Tests with coverage gate (70%)
-        run: pytest --cov --cov-report=term --cov-report=xml
+        run: pytest --cov --cov-report=term --cov-report=xml --junitxml=junit.xml
 
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Test report
+        if: ${{ !cancelled() }}
+        run: |
+          python ../.github/scripts/junit_summary.py "ML tests" junit.xml
+          if [ -f .coverage ]; then
+            echo "### ML coverage" >> "$GITHUB_STEP_SUMMARY"
+            coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
         with:
-          name: ml-coverage
-          path: ml/coverage.xml
+          name: ml-test-reports
+          path: |
+            ml/coverage.xml
+            ml/junit.xml
           if-no-files-found: ignore
 
   frontend:
@@ -168,22 +198,43 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm test
-      - run: npm run build
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Unit tests
+        run: npm test -- --reporter=default --reporter=junit --outputFile.junit=junit.xml
+
+      - name: Test report
+        if: ${{ !cancelled() }}
+        run: python ../.github/scripts/junit_summary.py "Frontend tests" junit.xml
+
+      - name: Build
+        run: npm run build
+
       - name: Dependency audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 14
 
   openapi:
     runs-on: ubuntu-latest
@@ -191,17 +242,131 @@ jobs:
       run:
         working-directory: docs/reference
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Lint the API contract
         run: npx --yes @redocly/cli@2.82.0 lint openapi.yaml
 
+  sonar:
+    runs-on: ubuntu-latest
+    needs: [backend, ml, frontend]
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: backend-test-reports
+          path: backend/app
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ml-test-reports
+          path: ml
+
+      - name: SonarCloud analysis and quality gate
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
+
+      - name: SonarCloud is not configured
+        if: ${{ env.SONAR_TOKEN == '' }}
+        run: echo "::warning::SONAR_TOKEN is not set, SonarCloud analysis was skipped. See docs/ci-cd.md."
+
   docker:
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    needs: [backend, ml, frontend, openapi]
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - image: backend
+            context: backend/app
+            build-contexts: contract=docs/reference
+          - image: migrate
+            context: backend/db
+            build-contexts: ""
+          - image: web
+            context: frontend
+            build-contexts: ""
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/evidea-${{ matrix.image }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Build all images
-        run: docker compose --env-file .env.example build
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        if: ${{ env.PUBLISH == 'true' }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build${{ env.PUBLISH == 'true' && ' and push' || '' }} ${{ matrix.image }} image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: ${{ matrix.context }}
+          build-contexts: ${{ matrix.build-contexts }}
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:${{ github.ref == 'refs/heads/main' && 'latest' || 'manual' }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Image report
+        run: |
+          {
+            echo "### Image \`evidea-${{ matrix.image }}\`"
+            echo ""
+            if [ "$PUBLISH" = "true" ]; then
+              echo "Pushed \`$IMAGE:${{ github.sha }}\`"
+            else
+              echo "Built only (images are pushed from main or a manual run)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [docker, sonar]
+    if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
+    runs-on: [self-hosted, evidea]
+    environment:
+      name: production
+      url: http://localhost:${{ vars.WEB_PORT || '8090' }}
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy and health check (rolls back on failure)
+        shell: bash
+        env:
+          IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/evidea
+          IMAGE_TAG: ${{ github.sha }}
+          WEB_PORT: ${{ vars.WEB_PORT || '8090' }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          EVIDEA_APP_PASSWORD: ${{ secrets.EVIDEA_APP_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: bash .github/scripts/deploy.sh

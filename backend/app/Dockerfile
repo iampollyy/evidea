@@ -1,27 +1,38 @@
-FROM python:3.12-slim AS base
+FROM python:3.12-slim AS build
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PATH="/opt/venv/bin:$PATH"
 
-WORKDIR /app
+WORKDIR /build
+RUN python -m venv /opt/venv
 
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
+COPY requirements.lock ./
+RUN pip install --no-deps --require-hashes --only-binary :all: -r requirements.lock
 
 COPY pyproject.toml ./
 COPY src ./src
-COPY --from=contract openapi.yaml ./openapi.yaml
 RUN pip install --no-deps . \
-    && useradd --create-home --uid 10001 evidea \
+    && pip uninstall --yes pip
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    STORAGE_DIR=/data/storage \
+    OPENAPI_SPEC_PATH=/app/openapi.yaml
+
+WORKDIR /app
+
+COPY --from=build /opt/venv /opt/venv
+COPY --from=contract openapi.yaml ./openapi.yaml
+RUN useradd --create-home --uid 10001 evidea \
     && mkdir -p /data/storage \
     && chown evidea:evidea /data/storage
 
 USER evidea
 
-ENV STORAGE_DIR=/data/storage \
-    OPENAPI_SPEC_PATH=/app/openapi.yaml
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \

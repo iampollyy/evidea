@@ -15,6 +15,7 @@ EVIDEA is a web-based clinical decision support system that helps clinicians gen
 | Database          | [backend/db/](backend/db/)         | [backend/db/README.md](backend/db/README.md), [backend/docs/](backend/docs/)                                                                                      |
 | API documentation | [docs/reference/](docs/reference/) | [docs/api/README.md](docs/api/README.md), OpenAPI contract [openapi.yaml](docs/reference/openapi.yaml), Swagger UI at `/api/v1/docs` on a running API (see below) |
 | Machine learning  | [ml/](ml/)                         | [ML report](docs/ml-report.md), [model card](docs/model-card.md), [ml/README.md](ml/README.md) (pipeline and reproduction)                                         |
+| CI/CD             | [.github/](.github/)               | [docs/ci-cd.md](docs/ci-cd.md) (pipeline, artifacts, environments, deployment, quality gates)                                                                      |
 
 ## Tech stack
 
@@ -23,7 +24,7 @@ EVIDEA is a web-based clinical decision support system that helps clinicians gen
 | Frontend | React 19, TypeScript, Vite, Redux Toolkit, React Router, SCSS, Vitest, Storybook |
 | Backend  | Python 3.12, FastAPI, Pydantic, SQLAlchemy 2.0, pytest                           |
 | Database | PostgreSQL 16, Alembic                                                           |
-| Tooling  | Docker Compose, GitHub Actions, nginx, Mailpit                                   |
+| Tooling  | Docker Compose, GitHub Actions, GHCR, SonarCloud, nginx, Mailpit                 |
 
 ## Getting started
 
