@@ -79,15 +79,22 @@ def main() -> None:
     )
 
     report = json.loads(args.metrics.read_text(encoding="utf-8"))
-    subset = report["metrics"]["icd10_admissions"]
+    subset = report["metrics"]["test"]["icd10_admissions"]
     metrics = {
+        "split": "test",
         "subset": "icd10_admissions",
         "diseases": report["diseases"],
         "rows": report["rows"],
-        "folds": report["folds"],
+        "train_rows": report["train_rows"],
+        "test_rows": report["test_rows"],
         "macro_roc_auc": subset["macro_roc_auc"],
         "macro_average_precision": subset["macro_average_precision"],
-        **{k: v for k, v in subset["ranking_among_cases"].items() if k.startswith("top_")},
+        "macro_f1": subset["macro_f1"],
+        **{
+            k: v
+            for k, v in subset["ranking_among_cases_calibrated"].items()
+            if k.startswith("top_")
+        },
     }
     activate = args.out.with_name("register_model.sql")
     activate.write_text(
