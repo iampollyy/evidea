@@ -1,6 +1,11 @@
-import { useId, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react';
 
-import type { FieldName, StringField, UseValidatedFormOptions } from '@/shared/types/forms.types';
+import type {
+  FieldName,
+  FormErrors,
+  StringField,
+  UseValidatedFormOptions,
+} from '@/shared/types/forms.types';
 import { trimStrings } from '@/utils/trimStrings';
 
 export function useValidatedForm<T extends object>({
@@ -9,6 +14,7 @@ export function useValidatedForm<T extends object>({
   fieldOrder,
   id,
   disabled = false,
+  serverErrors,
 }: UseValidatedFormOptions<T>) {
   const generatedId = useId();
   const formId = id ?? generatedId;
@@ -16,17 +22,32 @@ export function useValidatedForm<T extends object>({
   const [values, setValues] = useState<T>(initialValues);
   const [touched, setTouched] = useState<Partial<Record<FieldName<T>, boolean>>>({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [edited, setEdited] = useState<{
+    source?: FormErrors<T>;
+    fields: Partial<Record<FieldName<T>, boolean>>;
+  }>({ fields: {} });
+  const editedFields: Partial<Record<FieldName<T>, boolean>> =
+    edited.source === serverErrors ? edited.fields : {};
 
   const errors = validate(values);
   const invalidFields = fieldOrder.filter((field) => errors[field]);
 
   const fieldId = (field: FieldName<T>) => `${formId}-${field}`;
 
+  useEffect(() => {
+    const firstServerError = fieldOrder.find((field) => serverErrors?.[field]);
+    if (firstServerError) document.getElementById(`${formId}-${firstServerError}`)?.focus();
+  }, [serverErrors, fieldOrder, formId]);
+
   const errorFor = (field: FieldName<T>) =>
-    submitAttempted || touched[field] ? errors[field] : undefined;
+    (submitAttempted || touched[field] ? errors[field] : undefined) ??
+    (editedFields[field] ? undefined : serverErrors?.[field]);
 
   const setValue = <K extends FieldName<T>>(field: K, value: T[K]) => {
     setValues((previous) => ({ ...previous, [field]: value }));
+    if (serverErrors?.[field] && !editedFields[field]) {
+      setEdited({ source: serverErrors, fields: { ...editedFields, [field]: true } });
+    }
   };
 
   const touch = (field: FieldName<T>) => {

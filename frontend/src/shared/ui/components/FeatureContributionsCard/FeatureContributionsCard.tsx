@@ -8,7 +8,8 @@ import styles from './FeatureContributionsCard.module.scss';
 
 export interface FeatureContributionsCardProps {
   method: ExplanationMethod;
-  contributions: FeatureContribution[];
+  contributions: FeatureContribution[] | null;
+  isDemo?: boolean;
   onMethodChange?: (method: ExplanationMethod) => void;
   className?: string;
 }
@@ -16,13 +17,14 @@ export interface FeatureContributionsCardProps {
 export function FeatureContributionsCard({
   method,
   contributions,
+  isDemo,
   onMethodChange,
   className,
 }: FeatureContributionsCardProps) {
   const classes = [styles.card, className].filter(Boolean).join(' ');
-  const { title, description } = EXPLANATION_METHODS[method];
-  const scale = getContributionScale(contributions);
-  const sorted = sortByImpact(contributions);
+  const { title, description, missing } = EXPLANATION_METHODS[method];
+  const scale = getContributionScale(contributions ?? []);
+  const sorted = sortByImpact(contributions ?? []);
 
   return (
     <section className={classes} aria-labelledby="feature-contributions-title">
@@ -32,6 +34,7 @@ export function FeatureContributionsCard({
             Feature Contributions to Prediction
           </h3>
           <p className={styles.description}>
+            {isDemo && <strong>Demo values · </strong>}
             {title} — {description}
           </p>
         </div>
@@ -57,7 +60,11 @@ export function FeatureContributionsCard({
             </div>
           </>
         ) : (
-          <p className={styles.empty}>No feature contributions are available for this method.</p>
+          <p className={styles.empty}>
+            {contributions === null
+              ? missing
+              : 'The model returned no feature contributions for this method.'}
+          </p>
         )}
       </div>
     </section>

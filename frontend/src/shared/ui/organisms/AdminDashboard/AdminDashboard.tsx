@@ -29,6 +29,7 @@ export function AdminDashboard({
   isAddDoctorOpen = false,
   isAddingDoctor = false,
   addDoctorError,
+  addDoctorFieldErrors,
   onRetry,
   onFiltersChange,
   onAddDoctorOpen,
@@ -167,6 +168,7 @@ export function AdminDashboard({
             onCancel={onAddDoctorCancel}
             isSubmitting={isAddingDoctor}
             submitError={addDoctorError}
+            fieldErrors={addDoctorFieldErrors}
           />
         </Modal>
       )}

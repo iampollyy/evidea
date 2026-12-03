@@ -16,6 +16,7 @@ import type {
   PatientProfileData,
   ProfileSectionState,
 } from '@/shared/types/patientProfile.types';
+import { getFieldErrors } from '@/utils/apiErrors';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { toClinicalCaseOption } from '@/utils/mappers/clinicalCases';
 import { toLabResult } from '@/utils/mappers/labReports';
@@ -66,21 +67,26 @@ export function usePatientProfile(patientId: string): PatientProfileData {
   const canEdit = patient?.status === 'active';
 
   const savePersonalInfo = async (values: PersonalInfoValues) => {
-    setPersonalState({ isEditing: true, isSaving: true, saveError: null });
+    setPersonalState({ isEditing: true, isSaving: true, saveError: null, fieldErrors: {} });
     try {
       const updated = await replacePatient(patientId, toPatientInput(values));
       setProfile((current) => current && { ...current, patient: updated });
       setPersonalState(IDLE_SECTION_STATE);
     } catch (error) {
-      setPersonalState({ isEditing: true, isSaving: false, saveError: getErrorMessage(error) });
+      setPersonalState({
+        isEditing: true,
+        isSaving: false,
+        saveError: getErrorMessage(error),
+        fieldErrors: getFieldErrors<PersonalInfoValues>(error),
+      });
     }
   };
 
   const saveAnamnesis = async (values: AnamnesisValues) => {
     if (!latestCase) return;
-    const validationError = validateAnamnesis(values);
-    if (validationError) {
-      setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, saveError: validationError });
+    const fieldErrors = validateAnamnesis(values);
+    if (Object.keys(fieldErrors).length > 0) {
+      setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, fieldErrors });
       return;
     }
     setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, isSaving: true });
@@ -93,7 +99,11 @@ export function usePatientProfile(patientId: string): PatientProfileData {
       );
       setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, notice: ANAMNESIS_SAVED_NOTICE });
     } catch (error) {
-      setAnamnesisState({ ...IDLE_ANAMNESIS_STATE, saveError: getErrorMessage(error) });
+      setAnamnesisState({
+        ...IDLE_ANAMNESIS_STATE,
+        saveError: getErrorMessage(error),
+        fieldErrors: getFieldErrors<AnamnesisValues>(error),
+      });
     }
   };
 

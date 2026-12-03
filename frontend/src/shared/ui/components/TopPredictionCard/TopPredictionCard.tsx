@@ -4,10 +4,11 @@ import styles from './TopPredictionCard.module.scss';
 
 export interface TopPredictionCardProps {
   hypothesis: DiseaseHypothesis;
+  isDemo?: boolean;
   className?: string;
 }
 
-export function TopPredictionCard({ hypothesis, className }: TopPredictionCardProps) {
+export function TopPredictionCard({ hypothesis, isDemo, className }: TopPredictionCardProps) {
   const classes = [styles.card, className].filter(Boolean).join(' ');
 
   return (
@@ -15,7 +16,7 @@ export function TopPredictionCard({ hypothesis, className }: TopPredictionCardPr
       <p className={styles.label}>Combined Prediction</p>
       <h3 className={styles.name}>{hypothesis.disease.name}</h3>
       <p className={styles.score}>{formatScore(hypothesis.score)}</p>
-      <p className={styles.caption}>Ensemble model score</p>
+      <p className={styles.caption}>{isDemo ? 'Demo model score' : 'Ensemble model score'}</p>
     </article>
   );
 }

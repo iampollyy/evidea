@@ -3,6 +3,7 @@ import type {
   DiseaseHypothesis,
   FeatureContribution,
   HypothesisTone,
+  PredictionModel,
 } from '@/shared/types/predictions.types';
 
 export const toPercent = (score: number) => Math.round(Math.min(1, Math.max(0, score)) * 100);
@@ -36,3 +37,6 @@ export const sortByImpact = (contributions: FeatureContribution[]) =>
 
 export const getContributionDirection = (value: number): ContributionDirection =>
   value < 0 ? 'negative' : 'positive';
+
+export const isDemoModel = ({ name, version }: PredictionModel) =>
+  /\b(stub|demo)\b/i.test(`${name} ${version}`);

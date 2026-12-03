@@ -8,10 +8,15 @@ import type {
   PatientReplaceInput,
   PatientsPage,
 } from '@/shared/types/patients.types';
-import { readErrorCode } from '@/utils/http';
+import { getJson, request, sendJson } from '@/utils/http';
 import { isNullableString, isOneOf, isRecord } from '@/utils/typeGuards';
 
 const PATIENTS_URL = '/api/v1/patients';
+
+const PATIENT_CONFLICTS: Record<string, string> = {
+  EMAIL_ALREADY_USED: 'Another active patient already uses this email.',
+  PATIENT_ARCHIVED: 'Archived patients cannot be changed.',
+};
 
 function isPatientListItem(value: unknown): value is PatientListItem {
   return (
@@ -69,15 +74,11 @@ export async function listPatients({
     if (value) params.set(key, value);
   });
 
-  const response = await fetch(`${PATIENTS_URL}?${params.toString()}`, {
-    credentials: 'include',
+  const pageData = await getJson(
+    `${PATIENTS_URL}?${params.toString()}`,
+    'Unable to load patients',
     signal,
-  });
-  if (!response.ok) {
-    throw new Error(`Unable to load patients: HTTP ${response.status}`);
-  }
-
-  const pageData: unknown = await response.json();
+  );
   if (!isPatientsPage(pageData)) {
     throw new Error('Unable to load patients: invalid response');
   }
@@ -89,29 +90,18 @@ export async function createPatient(
   input: PatientCreateInput,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(PATIENTS_URL, {
-    method: 'POST',
-    credentials: 'include',
-    signal,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
-  if (response.status === 409) {
-    throw new Error('Another active patient already uses this email.');
-  }
-  if (!response.ok) {
-    throw new Error(`Unable to add patient: HTTP ${response.status}`);
-  }
+  await sendJson(PATIENTS_URL, 'POST', 'Unable to add patient', input, signal, PATIENT_CONFLICTS);
 }
 
 export async function getPatient(patientId: string, signal?: AbortSignal): Promise<PatientDetail> {
-  const response = await fetch(patientUrl(patientId), { credentials: 'include', signal });
-  if (response.status === 404) {
-    throw new Error('Patient not found.');
-  }
-  if (!response.ok) {
-    throw new Error(`Unable to load patient: HTTP ${response.status}`);
-  }
+  const response = await request(
+    patientUrl(patientId),
+    'Unable to load patient',
+    { signal },
+    {
+      NOT_FOUND: 'Patient not found.',
+    },
+  );
 
   const patient: unknown = await response.json();
   if (!isPatientDetail(patient)) {
@@ -121,32 +111,19 @@ export async function getPatient(patientId: string, signal?: AbortSignal): Promi
   return patient;
 }
 
-const REPLACE_CONFLICTS: Record<string, string> = {
-  EMAIL_ALREADY_USED: 'Another active patient already uses this email.',
-  PATIENT_ARCHIVED: 'Archived patients cannot be changed.',
-};
-
 export async function replacePatient(
   patientId: string,
   input: PatientReplaceInput,
   signal?: AbortSignal,
 ): Promise<PatientDetail> {
-  const response = await fetch(patientUrl(patientId), {
-    method: 'PUT',
-    credentials: 'include',
+  const response = await sendJson(
+    patientUrl(patientId),
+    'PUT',
+    'Unable to save patient',
+    input,
     signal,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
-  if (response.status === 409) {
-    const code = await readErrorCode(response);
-    throw new Error(
-      (code && REPLACE_CONFLICTS[code]) ?? 'Patient details conflict with existing data.',
-    );
-  }
-  if (!response.ok) {
-    throw new Error(`Unable to save patient: HTTP ${response.status}`);
-  }
+    PATIENT_CONFLICTS,
+  );
 
   const patient: unknown = await response.json();
   if (!isPatientDetail(patient)) {

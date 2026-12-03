@@ -11,6 +11,7 @@ export interface TextAreaProps {
   variant?: TextAreaVariant;
   hideLabel?: boolean;
   hint?: ReactNode;
+  error?: ReactNode;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -23,13 +24,20 @@ export function TextArea({
   variant = 'field',
   hideLabel = false,
   hint,
+  error,
   placeholder,
   disabled,
   className,
 }: TextAreaProps) {
   const id = useId();
   const hintId = `${id}-hint`;
-  const classes = [styles.field, styles[variant], className].filter(Boolean).join(' ');
+  const errorId = `${id}-error`;
+  const hasError = error != null && error !== false && error !== '';
+  const describedBy =
+    [hint != null && hintId, hasError && errorId].filter(Boolean).join(' ') || undefined;
+  const classes = [styles.field, styles[variant], hasError && styles.invalid, className]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div className={classes}>
@@ -42,7 +50,8 @@ export function TextArea({
           value={value}
           placeholder={placeholder}
           disabled={disabled}
-          aria-describedby={hint != null ? hintId : undefined}
+          aria-invalid={hasError || undefined}
+          aria-describedby={describedBy}
           className={styles.textarea}
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value)}
         />
@@ -50,6 +59,11 @@ export function TextArea({
       {hint != null && (
         <p id={hintId} className={styles.hint}>
           {hint}
+        </p>
+      )}
+      {hasError && (
+        <p id={errorId} className={styles.error}>
+          {error}
         </p>
       )}
     </div>

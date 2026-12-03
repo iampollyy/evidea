@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { INITIAL_SESSION_STATE } from '@/constants/session.constants';
 import { createUser } from '@/test/fixtures';
-import { checkSession, sessionReducer, userCleared, userSet, userUpdated } from './sessionSlice';
+import {
+  checkSession,
+  sessionExpired,
+  sessionReducer,
+  userCleared,
+  userSet,
+  userUpdated,
+} from './sessionSlice';
 
 describe('sessionSlice', () => {
   it('stores the signed-in user', () => {
@@ -24,6 +31,13 @@ describe('sessionSlice', () => {
     expect(sessionReducer('unauthenticated', userUpdated({ name: 'Ghost' }))).toBe(
       'unauthenticated',
     );
+  });
+
+  it('keeps the user visible but marks the session as expired', () => {
+    const user = createUser();
+
+    expect(sessionReducer({ user }, sessionExpired())).toEqual({ expiredUser: user });
+    expect(sessionReducer('unauthenticated', sessionExpired())).toBe('unauthenticated');
   });
 
   it('clears the user on sign-out', () => {

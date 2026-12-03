@@ -9,6 +9,7 @@ import type {
   DoctorsPage,
   ListDoctorsOptions,
 } from '@/shared/types/doctors.types';
+import { getJson, sendJson } from '@/utils/http';
 import { isOneOf, isRecord } from '@/utils/typeGuards';
 
 const DOCTORS_URL = '/api/v1/doctors';
@@ -44,18 +45,12 @@ function doctorUrl(doctorId: string, path: string) {
   return `${DOCTORS_URL}/${encodeURIComponent(doctorId)}/${path}`;
 }
 
+const DOCTOR_CONFLICTS: Record<string, string> = {
+  EMAIL_ALREADY_USED: 'Another account already uses this email.',
+};
+
 async function post(url: string, action: string, signal?: AbortSignal, body?: unknown) {
-  const response = await fetch(url, {
-    method: 'POST',
-    credentials: 'include',
-    signal,
-    ...(body === undefined
-      ? {}
-      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-  });
-  if (!response.ok) {
-    throw new Error(`${action}: HTTP ${response.status}`);
-  }
+  await sendJson(url, 'POST', action, body, signal, DOCTOR_CONFLICTS);
 }
 
 export async function listDoctors({
@@ -71,15 +66,11 @@ export async function listDoctors({
     if (value) params.set(key, value);
   });
 
-  const response = await fetch(`${DOCTORS_URL}?${params.toString()}`, {
-    credentials: 'include',
+  const pageData = await getJson(
+    `${DOCTORS_URL}?${params.toString()}`,
+    'Unable to load doctors',
     signal,
-  });
-  if (!response.ok) {
-    throw new Error(`Unable to load doctors: HTTP ${response.status}`);
-  }
-
-  const pageData: unknown = await response.json();
+  );
   if (!isDoctorsPage(pageData)) {
     throw new Error('Unable to load doctors: invalid response');
   }

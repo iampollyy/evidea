@@ -83,6 +83,7 @@ def test_explanations_are_marked_as_demo_and_reference_inputs() -> None:
     assert explanation.method == "shap"
     assert "demo stub model" in explanation.data["disclaimer"]
     assert "not causal proof" in explanation.data["disclaimer"]
+    assert explanation.data["demo"] is True
     tokens = [f["token"] for f in explanation.data["textFeatures"]]
     assert tokens == ["progressive", "proximal", "muscle"]
     assert explanation.data["labFeatures"][0]["analyte"] == "Creatine Kinase"

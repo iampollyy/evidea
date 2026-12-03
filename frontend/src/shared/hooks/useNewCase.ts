@@ -6,6 +6,8 @@ import { STABLE_ANAMNESIS_FIELDS } from '@/constants/anamnesis.constants';
 import { FIRST_NEW_CASE_STEP } from '@/constants/newCase.constants';
 import type { AnamnesisValues, VitalSignsValues } from '@/shared/types/cases.types';
 import type { LoadedNewCase, NewCaseData, NewCaseStep } from '@/shared/types/newCase.types';
+import type { FormErrors } from '@/shared/types/forms.types';
+import { getFieldErrors } from '@/utils/apiErrors';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { toAnamnesisFormValues, toAnamnesisValues } from '@/utils/mappers/anamnesis';
 import { toLabResult } from '@/utils/mappers/labReports';
@@ -38,7 +40,8 @@ export function useNewCase(patientId: string, onCreated: (caseId: string) => voi
   const [step, setStep] = useState<NewCaseStep>(FIRST_NEW_CASE_STEP);
   const [vitals, setVitals] = useState<VitalSignsValues | null>(null);
   const [anamnesis, setAnamnesis] = useState<AnamnesisValues | null>(null);
-  const [anamnesisError, setAnamnesisError] = useState<string | null>(null);
+  const [anamnesisErrors, setAnamnesisErrors] = useState<FormErrors<AnamnesisValues>>({});
+  const [vitalsErrors, setVitalsErrors] = useState<FormErrors<VitalSignsValues>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -70,9 +73,9 @@ export function useNewCase(patientId: string, onCreated: (caseId: string) => voi
 
   const saveAnamnesis = (values: AnamnesisValues) => {
     setAnamnesis(values);
-    const validationError = validateAnamnesis(values);
-    setAnamnesisError(validationError);
-    if (!validationError) setStep('laboratory');
+    const errors = validateAnamnesis(values);
+    setAnamnesisErrors(errors);
+    if (Object.keys(errors).length === 0) setStep('laboratory');
   };
 
   const submit = async () => {
@@ -86,7 +89,13 @@ export function useNewCase(patientId: string, onCreated: (caseId: string) => voi
       });
       onCreated(created.id);
     } catch (error) {
+      const anamnesisFieldErrors = getFieldErrors<AnamnesisValues>(error, 'anamnesis');
+      const vitalsFieldErrors = getFieldErrors<VitalSignsValues>(error, 'vitalSigns');
       setSubmitError(getErrorMessage(error));
+      setAnamnesisErrors(anamnesisFieldErrors);
+      setVitalsErrors(vitalsFieldErrors);
+      if (Object.keys(vitalsFieldErrors).length > 0) setStep('vitals');
+      else if (Object.keys(anamnesisFieldErrors).length > 0) setStep('anamnesis');
       setIsSubmitting(false);
     }
   };
@@ -96,7 +105,8 @@ export function useNewCase(patientId: string, onCreated: (caseId: string) => voi
     step,
     vitals,
     anamnesis: anamnesis ?? (isCurrent ? loaded.previousAnamnesis : null),
-    anamnesisError,
+    anamnesisErrors,
+    vitalsErrors,
     labResults: isCurrent ? loaded.labReports.map(toLabResult) : [],
     labError: isCurrent ? loaded.labError : null,
     isSubmitting,
@@ -106,6 +116,7 @@ export function useNewCase(patientId: string, onCreated: (caseId: string) => voi
     onRetry: () => setRefreshKey((key) => key + 1),
     onVitalsSave: (values) => {
       setVitals(values);
+      setVitalsErrors({});
       setStep('anamnesis');
     },
     onAnamnesisSave: saveAnamnesis,

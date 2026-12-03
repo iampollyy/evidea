@@ -9,7 +9,8 @@ import {
 } from '@/constants/doctorDashboard.constants';
 import type { Loaded } from '@/shared/types/common.types';
 import type { DoctorDashboardProps, PatientFilters } from '@/shared/types/doctorDashboard.types';
-import type { AddPatientFormValues } from '@/shared/types/forms.types';
+import type { AddPatientFormValues, FormErrors } from '@/shared/types/forms.types';
+import { getFieldErrors } from '@/utils/apiErrors';
 import type { PatientsPage } from '@/shared/types/patients.types';
 import type { LayoutOption } from '@/shared/ui/atoms/LayoutOptions/LayoutOptions';
 import { getErrorMessage } from '@/utils/getErrorMessage';
@@ -24,6 +25,9 @@ export function useDoctorDashboard(): DoctorDashboardProps {
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
   const [isAddingPatient, setIsAddingPatient] = useState(false);
   const [addPatientError, setAddPatientError] = useState<string | null>(null);
+  const [addPatientFieldErrors, setAddPatientFieldErrors] = useState<
+    FormErrors<AddPatientFormValues>
+  >({});
 
   const { page, status } = filters;
   const search = filters.search.trim();
@@ -64,6 +68,7 @@ export function useDoctorDashboard(): DoctorDashboardProps {
   const handleAddPatient = async (values: AddPatientFormValues) => {
     setIsAddingPatient(true);
     setAddPatientError(null);
+    setAddPatientFieldErrors({});
     try {
       await createPatient(toPatientInput(values));
       setIsAddPatientOpen(false);
@@ -72,6 +77,7 @@ export function useDoctorDashboard(): DoctorDashboardProps {
       refresh();
     } catch (error) {
       setAddPatientError(getErrorMessage(error));
+      setAddPatientFieldErrors(getFieldErrors<AddPatientFormValues>(error));
     } finally {
       setIsAddingPatient(false);
     }
@@ -89,11 +95,13 @@ export function useDoctorDashboard(): DoctorDashboardProps {
     isAddPatientOpen,
     isAddingPatient,
     addPatientError,
+    addPatientFieldErrors,
     onRetry: refresh,
     onFiltersChange: changeFilters,
     onLayoutChange: setLayout,
     onAddPatientOpen: () => {
       setAddPatientError(null);
+      setAddPatientFieldErrors({});
       setIsAddPatientOpen(true);
     },
     onAddPatientCancel: () => setIsAddPatientOpen(false),

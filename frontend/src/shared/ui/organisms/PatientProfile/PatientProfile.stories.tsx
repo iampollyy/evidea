@@ -50,6 +50,7 @@ const meta = {
       anamnesis: anamnesisMock,
       isSaving: false,
       saveError: null,
+      fieldErrors: {},
       notice: null,
       onSave: fn(),
     },

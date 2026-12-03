@@ -20,14 +20,17 @@ export function PredictionRunPage({
     patientName,
     run,
     explanations,
+    isDemo,
     clinicalFactors,
     labFactors,
+    factorsError,
     isLoading,
     error,
     isRetrying,
     retryError,
     onReload,
     onRerun,
+    onExplanationRetry,
   } = usePredictionRun(patientId, runId, onRunCreated);
 
   if (error) {
@@ -83,6 +86,9 @@ export function PredictionRunPage({
         explanations={explanations}
         clinicalFactors={clinicalFactors}
         labFactors={labFactors}
+        factorsError={factorsError}
+        isDemo={isDemo}
+        onExplanationRetry={onExplanationRetry}
       />
     </div>
   );

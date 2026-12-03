@@ -22,6 +22,10 @@ const sessionSlice = createSlice({
       return state;
     },
     userCleared: () => 'unauthenticated' as SessionState,
+    sessionExpired: (state) => {
+      if (typeof state === 'object' && 'user' in state) return { expiredUser: state.user };
+      return state;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -40,6 +44,6 @@ const sessionSlice = createSlice({
   },
 });
 
-export const { userSet, userUpdated, userCleared } = sessionSlice.actions;
+export const { userSet, userUpdated, userCleared, sessionExpired } = sessionSlice.actions;
 export const { selectSessionState } = sessionSlice.selectors;
 export const sessionReducer = sessionSlice.reducer;

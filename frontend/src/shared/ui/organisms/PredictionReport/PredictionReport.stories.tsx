@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import {
   clinicalFactorsMock,
-  explanationsMock,
+  explanationStatesMock,
   hypothesesMock,
   labFactorsMock,
 } from '@/shared/mocks/predictions.mock';
@@ -13,7 +13,7 @@ const meta = {
   component: PredictionReport,
   args: {
     hypotheses: hypothesesMock,
-    explanations: explanationsMock,
+    explanations: explanationStatesMock,
     clinicalFactors: clinicalFactorsMock,
     labFactors: labFactorsMock,
   },
@@ -27,3 +27,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const DemoMode: Story = {
+  args: {
+    isDemo: true,
+  },
+};
+
+export const ExplanationUnavailable: Story = {
+  args: {
+    clinicalFactors: [],
+    labFactors: [],
+    factorsError: 'The explanation for this hypothesis could not be loaded.',
+  },
+};

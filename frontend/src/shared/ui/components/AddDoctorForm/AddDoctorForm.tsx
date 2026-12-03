@@ -4,7 +4,7 @@ import { ROLE_OPTIONS } from '@/constants/doctor.constants';
 import { DOCTOR_FIELD_ORDER, EMPTY_DOCTOR } from '@/constants/forms.constants';
 import { SEX_OPTIONS } from '@/constants/person.constants';
 import { useValidatedForm } from '@/shared/hooks/useValidatedForm';
-import type { AddDoctorFormValues } from '@/shared/types/forms.types';
+import type { AddDoctorFormValues, FormErrors } from '@/shared/types/forms.types';
 import { Dropdown } from '@/shared/ui/atoms/Dropdown/Dropdown';
 import { Input } from '@/shared/ui/atoms/Input/Input';
 import { FormPanel } from '@/shared/ui/components/FormPanel/FormPanel';
@@ -21,6 +21,7 @@ export interface AddDoctorFormProps extends Omit<
   defaultValues?: Partial<AddDoctorFormValues>;
   isSubmitting?: boolean;
   submitError?: ReactNode;
+  fieldErrors?: FormErrors<AddDoctorFormValues>;
 }
 
 export function AddDoctorForm({
@@ -29,6 +30,7 @@ export function AddDoctorForm({
   defaultValues,
   isSubmitting = false,
   submitError,
+  fieldErrors,
   id,
   ...rest
 }: AddDoctorFormProps) {
@@ -38,6 +40,7 @@ export function AddDoctorForm({
     fieldOrder: DOCTOR_FIELD_ORDER,
     id,
     disabled: isSubmitting,
+    serverErrors: fieldErrors,
   });
 
   return (

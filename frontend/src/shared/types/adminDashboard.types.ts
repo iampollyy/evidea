@@ -6,7 +6,7 @@ import type {
   DoctorRoleFilter,
   DoctorStatusFilter,
 } from './doctors.types';
-import type { AddDoctorFormValues } from './forms.types';
+import type { AddDoctorFormValues, FormErrors } from './forms.types';
 
 export interface DoctorFilters {
   status: DoctorStatusFilter;
@@ -32,6 +32,7 @@ export interface AdminDashboardProps {
   isAddDoctorOpen?: boolean;
   isAddingDoctor?: boolean;
   addDoctorError?: string | null;
+  addDoctorFieldErrors?: FormErrors<AddDoctorFormValues>;
   onRetry?: () => void;
   onFiltersChange?: (patch: Partial<DoctorFilters>) => void;
   onAddDoctorOpen?: () => void;

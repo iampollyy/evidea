@@ -41,7 +41,15 @@ export interface FeatureContribution {
   value: number;
 }
 
-export type HypothesisExplanation = Record<ExplanationMethod, FeatureContribution[]>;
+export type HypothesisExplanation = Record<ExplanationMethod, FeatureContribution[] | null>;
+
+export type ExplanationState =
+  { status: 'ready'; explanation: HypothesisExplanation } | { status: 'error'; message: string };
+
+export interface PredictionModel {
+  name: string;
+  version: string;
+}
 
 export type RunOutcome = Extract<RunStatus, 'failed' | 'unsupported'>;
 
@@ -50,6 +58,7 @@ export interface PredictionRun {
   caseId: string;
   status: RunStatus;
   errorMessage: string | null;
+  model: PredictionModel;
   hypotheses: DiseaseHypothesis[];
 }
 
@@ -60,6 +69,7 @@ export interface PredictionRunPoll {
 
 export interface ExplanationRecord {
   method: ExplanationMethod;
+  isDemo: boolean;
   textFeatures: { token: string; shapValue: number }[];
   labFeatures: {
     analyte: string;
@@ -73,22 +83,26 @@ export interface LoadedPredictionRun {
   key: number;
   patientName: string;
   run: PredictionRun | null;
-  explanations: Record<string, HypothesisExplanation>;
+  explanations: Record<string, ExplanationState>;
+  isDemo: boolean;
   error: string | null;
 }
 
 export interface PredictionRunData {
   patientName: string;
   run: PredictionRun | null;
-  explanations: Record<string, HypothesisExplanation>;
+  explanations: Record<string, ExplanationState>;
+  isDemo: boolean;
   clinicalFactors: EvidenceFactor[];
   labFactors: EvidenceFactor[];
+  factorsError: string | null;
   isLoading: boolean;
   error: string | null;
   isRetrying: boolean;
   retryError: string | null;
   onReload: () => void;
   onRerun: () => void;
+  onExplanationRetry: (hypothesisId: string) => void;
 }
 
 export interface PredictionRunPageProps {

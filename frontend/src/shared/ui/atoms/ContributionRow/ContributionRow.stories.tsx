@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { explanationsMock } from '@/shared/mocks/predictions.mock';
 import { ContributionRow } from './ContributionRow';
 
-const contributions = explanationsMock['hypothesis-1'].shap;
+const contributions = explanationsMock['hypothesis-1'].shap ?? [];
 
 const meta = {
   title: 'Atoms/ContributionRow',

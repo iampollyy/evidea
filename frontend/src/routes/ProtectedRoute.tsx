@@ -1,8 +1,9 @@
 import { Navigate, useLocation } from 'react-router-dom';
 
 import type { ProtectedRouteProps } from '@/shared/types/routes.types';
+import { SessionExpiredDialog } from '@/shared/ui/components/SessionExpiredDialog/SessionExpiredDialog';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { checkSession, selectSessionState } from '@/store/sessionSlice';
+import { checkSession, selectSessionState, userCleared } from '@/store/sessionSlice';
 import { ROUTES } from './paths';
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
@@ -18,12 +19,20 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return <Navigate to={ROUTES.login} state={{ from: location }} replace />;
   }
 
-  if ('user' in sessionState) {
-    if (requiredRole && sessionState.user.role !== requiredRole) {
+  if ('user' in sessionState || 'expiredUser' in sessionState) {
+    const user = 'user' in sessionState ? sessionState.user : sessionState.expiredUser;
+    if (requiredRole && user.role !== requiredRole) {
       return <Navigate to={ROUTES.forbidden} replace />;
     }
 
-    return children;
+    return (
+      <>
+        {children}
+        {'expiredUser' in sessionState && (
+          <SessionExpiredDialog onSignIn={() => dispatch(userCleared())} />
+        )}
+      </>
+    );
   }
 
   return (
