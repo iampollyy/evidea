@@ -25,6 +25,8 @@ contract version, and database migration sequence are tracked separately.
 ### Changed
 
 - CI passwords moved from workflow files to GitHub Secrets; workflows can be started manually.
+- Backend and migration images use multi-stage builds: the final images contain only the
+  virtual environment and runtime files, without pip or source code.
 - Docker Compose image names take `IMAGE_PREFIX` and `IMAGE_TAG`, so the same file runs local
   builds and registry images.
 - Frontend: the Clinical History profile tab is removed; case statuses are now Analyzed,

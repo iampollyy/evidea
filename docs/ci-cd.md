@@ -125,6 +125,27 @@ Each run page shows a summary with:
 Ruff and ESLint findings appear as annotations on the changed lines in the pull request and on the
 run page.
 
+## Containers
+
+Docker Compose ([docker-compose.yml](../docker-compose.yml)) runs six services: `postgres`,
+`migrate` (one-shot migrations), `api`, `worker` (prediction worker, same image as the API), `web`
+(nginx with the frontend) and `mailpit`. Services start in dependency order: the database must be
+healthy, migrations must finish, and the API must be healthy before the worker and the web server
+start.
+
+Every image is built in two stages. The first stage has the full toolchain: it installs
+dependencies, builds the application (Python package or Vite bundle) and then removes pip. The
+final stage starts again from a clean base image and copies only the result: a ready virtual
+environment for the Python images, static files for nginx. Source code, build caches, pip and
+Node.js never reach the images that run in production. The final images run as a non-root user
+and have health checks.
+
+| Image            | Build stage                                            | Final stage                                                     |
+| :--------------- | :----------------------------------------------------- | :-------------------------------------------------------------- |
+| `evidea-backend` | `python:3.12-slim`, virtual environment, package build | `python:3.12-slim` + virtual environment + OpenAPI contract     |
+| `evidea-migrate` | `python:3.12-slim`, virtual environment                | `python:3.12-slim` + virtual environment + migrations and seeds |
+| `evidea-web`     | `node:22-alpine`, `npm ci`, `vite build`               | `nginx:1.27-alpine` + `dist`                                    |
+
 ## Environments
 
 | Environment | Where                                                        | How it is created                          | Data                                   |
