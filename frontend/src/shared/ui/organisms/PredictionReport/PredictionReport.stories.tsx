@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import {
+  belowThresholdHypothesesMock,
   clinicalFactorsMock,
   explanationStatesMock,
   hypothesesMock,
@@ -39,5 +40,11 @@ export const ExplanationUnavailable: Story = {
     clinicalFactors: [],
     labFactors: [],
     factorsError: 'The explanation for this hypothesis could not be loaded.',
+  },
+};
+
+export const NoAlert: Story = {
+  args: {
+    hypotheses: belowThresholdHypothesesMock,
   },
 };

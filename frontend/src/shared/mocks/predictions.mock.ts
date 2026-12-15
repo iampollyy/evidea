@@ -10,6 +10,8 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     id: 'hypothesis-1',
     rank: 1,
     score: 0.78,
+    alertThreshold: 0.45,
+    aboveThreshold: true,
     disease: {
       id: 'disease-dmd',
       orphaCode: 'ORPHA:98896',
@@ -22,6 +24,8 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     id: 'hypothesis-2',
     rank: 2,
     score: 0.64,
+    alertThreshold: 0.7,
+    aboveThreshold: false,
     disease: {
       id: 'disease-lgmd',
       orphaCode: 'ORPHA:263',
@@ -34,6 +38,8 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     id: 'hypothesis-3',
     rank: 3,
     score: 0.31,
+    alertThreshold: null,
+    aboveThreshold: null,
     disease: {
       id: 'disease-pompe',
       orphaCode: 'ORPHA:365',
@@ -46,6 +52,8 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     id: 'hypothesis-4',
     rank: 4,
     score: 0.24,
+    alertThreshold: 0.3,
+    aboveThreshold: false,
     disease: {
       id: 'disease-bmd',
       orphaCode: 'ORPHA:98895',
@@ -55,6 +63,14 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     },
   },
 ];
+
+export const belowThresholdHypothesesMock: DiseaseHypothesis[] = hypothesesMock.map(
+  (hypothesis) => ({
+    ...hypothesis,
+    score: hypothesis.score / 10,
+    aboveThreshold: hypothesis.aboveThreshold === null ? null : false,
+  }),
+);
 
 export const clinicalFactorsMock: EvidenceFactor[] = [
   { label: 'Progressive muscle weakness', contribution: 0.19 },

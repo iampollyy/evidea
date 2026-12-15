@@ -5,9 +5,11 @@ import type {
   EvidenceFactor,
   ExplanationState,
 } from '@/shared/types/predictions.types';
+import { AlertThresholdBanner } from '@/shared/ui/components/AlertThresholdBanner/AlertThresholdBanner';
 import { DemoModeBanner } from '@/shared/ui/components/DemoModeBanner/DemoModeBanner';
 import { HypothesisExplanation } from '@/shared/ui/organisms/HypothesisExplanation/HypothesisExplanation';
 import { PredictionResults } from '@/shared/ui/organisms/PredictionResults/PredictionResults';
+import { isBelowAlertThreshold } from '@/utils/predictions';
 
 export interface PredictionReportProps {
   hypotheses: DiseaseHypothesis[];
@@ -58,6 +60,7 @@ export function PredictionReport({
   return (
     <>
       {banner}
+      {isBelowAlertThreshold(hypotheses) && <AlertThresholdBanner />}
       <PredictionResults
         hypotheses={hypotheses}
         clinicalFactors={clinicalFactors}

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  belowThresholdHypothesesMock,
   clinicalFactorsMock,
   explanationStatesMock,
   hypothesesMock,
@@ -45,6 +46,32 @@ describe('PredictionReport', () => {
     expect(screen.queryByText('Gradient Boosting')).not.toBeInTheDocument();
     expect(screen.getAllByText('Demo model')).toHaveLength(2);
     expect(screen.getByText('Demo model score')).toBeInTheDocument();
+  });
+
+  it('flags hypotheses against the alert threshold when one is reached', () => {
+    renderReport();
+
+    expect(screen.queryByText(/no disease reached the alert threshold/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Above alert threshold (45%)')).toBeInTheDocument();
+    expect(screen.getByText('Below alert threshold (70%)')).toBeInTheDocument();
+    expect(screen.getByText('Ensemble model score')).toBeInTheDocument();
+  });
+
+  it('says so when no hypothesis reached its alert threshold', () => {
+    renderReport({ hypotheses: belowThresholdHypothesesMock });
+
+    expect(screen.getByRole('status')).toHaveTextContent('No disease reached the alert threshold.');
+    expect(screen.queryByText(/^Above alert threshold/)).not.toBeInTheDocument();
+    expect(screen.getByText('Below the alert threshold')).toBeInTheDocument();
+  });
+
+  it('shows no threshold state for models without thresholds', () => {
+    renderReport({
+      hypotheses: hypothesesMock.map((h) => ({ ...h, alertThreshold: null, aboveThreshold: null })),
+    });
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText(/alert threshold/i)).not.toBeInTheDocument();
   });
 
   it('explains that LIME was not computed instead of showing an empty chart', async () => {

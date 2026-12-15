@@ -1,4 +1,6 @@
+import { ALERT_THRESHOLD_LABELS } from '@/constants/predictionResults.constants';
 import type { DiseaseHypothesis } from '@/shared/types/predictions.types';
+import { Badge } from '@/shared/ui/atoms/Badge/Badge';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { ProgressBar } from '@/shared/ui/atoms/ProgressBar/ProgressBar';
 import { formatScore, getHypothesisTone, toPercent } from '@/utils/predictions';
@@ -11,7 +13,7 @@ export interface HypothesisCardProps {
 }
 
 export function HypothesisCard({ hypothesis, onExplain, className }: HypothesisCardProps) {
-  const { rank, score, disease } = hypothesis;
+  const { rank, score, alertThreshold, aboveThreshold, disease } = hypothesis;
   const tone = getHypothesisTone(rank);
   const classes = [styles.card, styles[tone], className].filter(Boolean).join(' ');
   const scoreLabel = formatScore(score);
@@ -51,6 +53,13 @@ export function HypothesisCard({ hypothesis, onExplain, className }: HypothesisC
         >
           View explanation
         </Button>
+        {alertThreshold !== null && (
+          <Badge variant={aboveThreshold ? 'warning' : 'neutral'} size="sm" pill>
+            {ALERT_THRESHOLD_LABELS[aboveThreshold ? 'above' : 'below'](
+              formatScore(alertThreshold),
+            )}
+          </Badge>
+        )}
       </div>
     </article>
   );

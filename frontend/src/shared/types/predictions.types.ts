@@ -18,6 +18,8 @@ export interface DiseaseHypothesis {
   id: string;
   rank: number;
   score: number;
+  alertThreshold: number | null;
+  aboveThreshold: boolean | null;
   disease: Disease;
 }
 

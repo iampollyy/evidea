@@ -39,6 +39,8 @@ function toHypothesis(value: unknown): DiseaseHypothesis | null {
     id: value.id,
     rank: value.rank,
     score: value.score,
+    alertThreshold: typeof value.alertThreshold === 'number' ? value.alertThreshold : null,
+    aboveThreshold: typeof value.aboveThreshold === 'boolean' ? value.aboveThreshold : null,
     disease: {
       id: disease.id,
       orphaCode: disease.orphaCode,
