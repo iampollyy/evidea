@@ -47,6 +47,21 @@ def best_thresholds(y: np.ndarray, scores: np.ndarray) -> np.ndarray:
     return thresholds
 
 
+def alert_thresholds(
+    diseases: Mapping[str, Mapping[str, float]], min_roc_auc: float
+) -> dict[str, object]:
+    thresholds = {
+        code: metrics["threshold"]
+        for code, metrics in sorted(diseases.items())
+        if metrics["roc_auc"] >= min_roc_auc
+    }
+    return {
+        "alert_min_roc_auc": min_roc_auc,
+        "alert_thresholds": thresholds,
+        "weak_signal": sorted(code for code in diseases if code not in thresholds),
+    }
+
+
 def threshold_metrics(y: np.ndarray, scores: np.ndarray, threshold: float) -> dict[str, float]:
     predicted = scores >= threshold
     tp = int((predicted & (y == 1)).sum())
