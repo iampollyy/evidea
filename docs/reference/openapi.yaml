@@ -1175,6 +1175,8 @@ paths:
                   - id: 9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d
                     rank: 1
                     score: 0.62
+                    alertThreshold: null
+                    aboveThreshold: null
                     disease:
                       id: 1d2c3b4a-5e6f-4789-8a9b-0c1d2e3f4a5b
                       orphaCode: 'ORPHA:365'
@@ -1184,6 +1186,8 @@ paths:
                   - id: 9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6e
                     rank: 2
                     score: 0.21
+                    alertThreshold: null
+                    aboveThreshold: null
                     disease:
                       id: 1d2c3b4a-5e6f-4789-8a9b-0c1d2e3f4a5c
                       orphaCode: 'ORPHA:368'
@@ -2165,11 +2169,22 @@ components:
 
     Hypothesis:
       type: object
-      required: [id, rank, score, disease]
+      required: [id, rank, score, alertThreshold, aboveThreshold, disease]
       properties:
         id: { type: string, format: uuid }
         rank: { type: integer, minimum: 1 }
         score: { type: number, minimum: 0, maximum: 1, description: "Model confidence, not a probability of diagnosis." }
+        alertThreshold:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+          description: >-
+            Score from which the model version flags this disease, chosen on validation data.
+            Null when the model has no reliable threshold for the disease (its validation
+            ROC AUC is too low) or no thresholds at all.
+        aboveThreshold:
+          type: [boolean, 'null']
+          description: Whether the score reached alertThreshold. Null when alertThreshold is null.
         disease: { $ref: '#/components/schemas/Disease' }
 
     Disease:
