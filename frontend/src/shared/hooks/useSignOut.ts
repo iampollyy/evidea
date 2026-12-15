@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { logout } from '@/api/auth';
 import { ROUTES } from '@/routes/paths';
 import { useAppDispatch } from '@/store/hooks';
-import { userCleared } from '@/store/sessionSlice';
+import { userSignedOut } from '@/store/sessionSlice';
 
 export function useSignOut() {
   const navigate = useNavigate();
@@ -15,8 +15,8 @@ export function useSignOut() {
     setSignOutError(null);
     try {
       await logout();
+      dispatch(userSignedOut());
       navigate(ROUTES.login, { replace: true });
-      dispatch(userCleared());
     } catch (error) {
       setSignOutError(error instanceof Error ? error.message : 'Unable to sign out');
     }

@@ -40,3 +40,10 @@ export const HOME_PATH_BY_ROLE: Record<UserRole, string> = {
   admin: ROUTES.admin.root,
   clinician: ROUTES.doctor.root,
 };
+
+export function isPathAllowedForRole(pathname: string, role: UserRole) {
+  return Object.entries(HOME_PATH_BY_ROLE).every(
+    ([pathRole, rootPath]) =>
+      pathRole === role || (pathname !== rootPath && !pathname.startsWith(`${rootPath}/`)),
+  );
+}
