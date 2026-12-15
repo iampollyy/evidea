@@ -48,3 +48,10 @@ contract version, and database migration sequence are tracked separately.
   lab value with its collection date (snapshot schema version 2).
 - Swagger UI (`/api/v1/docs`) now shows the committed OpenAPI contract with descriptions, examples
   and error responses instead of the bare schema generated from code.
+
+### Fixed
+
+- Frontend: after one user signs out, the next user to sign in, whatever their role, opens their
+  own home page instead of the previous user's page, which showed "Access denied" when the roles
+  differed. A page saved for after sign-in opens only if it belongs to the signed-in role.
+- Frontend: the "Access denied" page uses the sign-in page layout and has a "Go to Home" button.

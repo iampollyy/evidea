@@ -4,6 +4,7 @@ import { DEFAULT_PATIENT_PROFILE_TAB } from '@/constants/patientProfile.constant
 import { useCurrentUser } from '@/shared/hooks/useCurrentUser';
 import { CaseReviewPage } from '@/pages/CaseReviewPage/CaseReviewPage';
 import { DoctorDashboardPage } from '@/pages/DoctorDashboardPage/DoctorDashboardPage';
+import { ForbiddenPage } from '@/pages/ForbiddenPage/ForbiddenPage';
 import { HomePage } from '@/pages/HomePage/HomePage';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { NewCasePage } from '@/pages/NewCasePage/NewCasePage';
@@ -18,6 +19,7 @@ import { isPatientProfileTab } from '@/utils/patientProfile';
 import {
   caseReviewPath,
   HOME_PATH_BY_ROLE,
+  isPathAllowedForRole,
   newCasePath,
   patientProfilePath,
   predictionRunPath,
@@ -31,9 +33,10 @@ export function LoginRoute() {
   const from = (location.state as LoginLocationState)?.from;
 
   const handleLoginSuccess = (user: CurrentUser) => {
-    const target = from
-      ? `${from.pathname}${from.search}${from.hash}`
-      : HOME_PATH_BY_ROLE[user.role];
+    const target =
+      from && isPathAllowedForRole(from.pathname, user.role)
+        ? `${from.pathname}${from.search}${from.hash}`
+        : HOME_PATH_BY_ROLE[user.role];
     dispatch(userSet(user));
     navigate(target, { replace: true });
   };
@@ -49,6 +52,12 @@ export function AcceptInvitationRoute() {
   return (
     <SetPasswordPage token={token} onGoToLogin={() => navigate(ROUTES.login, { replace: true })} />
   );
+}
+
+export function ForbiddenRoute() {
+  const navigate = useNavigate();
+
+  return <ForbiddenPage onGoHome={() => navigate(ROUTES.home, { replace: true })} />;
 }
 
 export function HomeRoute() {

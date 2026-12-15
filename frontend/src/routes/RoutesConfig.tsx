@@ -1,7 +1,6 @@
 import { Navigate } from 'react-router-dom';
 
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage/AdminDashboardPage';
-import { ForbiddenPage } from '@/pages/ForbiddenPage/ForbiddenPage';
 import type { IRoute } from '@/shared/types/routes.types';
 import { ADMIN_NAV_ITEMS } from './adminNav';
 import { DOCTOR_NAV_ITEMS } from './doctorNav';
@@ -10,6 +9,7 @@ import {
   AcceptInvitationRoute,
   CaseReviewRoute,
   DoctorDashboardRoute,
+  ForbiddenRoute,
   HomeRoute,
   LoginRoute,
   NewCaseRoute,
@@ -31,7 +31,7 @@ export const routesConfig: IRoute[] = [
   },
   {
     path: ROUTES.forbidden,
-    element: <ForbiddenPage />,
+    element: <ForbiddenRoute />,
     access: 'public',
   },
   {

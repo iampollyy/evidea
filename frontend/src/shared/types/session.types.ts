@@ -5,6 +5,7 @@ export type SessionState =
   | { user: CurrentUser }
   | { expiredUser: CurrentUser }
   | 'unauthenticated'
+  | 'signedOut'
   | { error: string };
 
 export type CurrentUserPatch = Partial<Omit<CurrentUser, 'id'>>;

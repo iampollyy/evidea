@@ -8,6 +8,7 @@ import {
   sessionReducer,
   userCleared,
   userSet,
+  userSignedOut,
   userUpdated,
 } from './sessionSlice';
 
@@ -42,6 +43,10 @@ describe('sessionSlice', () => {
 
   it('clears the user on sign-out', () => {
     expect(sessionReducer({ user: createUser() }, userCleared())).toBe('unauthenticated');
+  });
+
+  it('marks a deliberate sign-out separately from a missing session', () => {
+    expect(sessionReducer({ user: createUser() }, userSignedOut())).toBe('signedOut');
   });
 
   it('stores the user returned by the session check', () => {

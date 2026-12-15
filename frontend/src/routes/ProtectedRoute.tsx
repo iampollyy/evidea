@@ -15,6 +15,10 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return <p role="status">Checking your session…</p>;
   }
 
+  if (sessionState === 'signedOut') {
+    return <Navigate to={ROUTES.login} replace />;
+  }
+
   if (sessionState === 'unauthenticated') {
     return <Navigate to={ROUTES.login} state={{ from: location }} replace />;
   }
