@@ -10,6 +10,7 @@ from evidea.modules.cases.models import (
 )
 from evidea.modules.catalog.models import LabAnalyte, LabCategory, LabPanel
 from evidea.modules.doctors.models import Doctor, Invitation, Role
+from evidea.modules.lab_orders.models import LabOrder, LabOrderPanel
 from evidea.modules.patients.models import Patient
 from evidea.modules.predictions.models import (
     Disease,
@@ -31,6 +32,8 @@ __all__ = [
     "Invitation",
     "LabAnalyte",
     "LabCategory",
+    "LabOrder",
+    "LabOrderPanel",
     "LabPanel",
     "LabReport",
     "LabResultItem",

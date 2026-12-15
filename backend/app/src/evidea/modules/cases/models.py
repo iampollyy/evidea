@@ -81,6 +81,7 @@ class LabReport(Base):
     panel_id: Mapped[UUID] = mapped_column(ForeignKey("lab_panels.panel_id"))
     collected_at: Mapped[datetime] = mapped_column("collected", DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+    order_id: Mapped[UUID | None] = mapped_column(ForeignKey("lab_orders.order_id"))
 
 
 class CaseLabReport(Base):

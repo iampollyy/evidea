@@ -1,4 +1,3 @@
-import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -111,17 +110,9 @@ class PredictionWorker:
             session.commit()
             return len(runs)
 
-    def run_forever(self, *, poll_interval: float, stop: threading.Event) -> None:
-        log.info("worker_started", poll_interval=poll_interval)
-        while not stop.is_set():
-            try:
-                self.fail_stuck_runs()
-                if not self.process_next():
-                    stop.wait(poll_interval)
-            except Exception:
-                log.exception("worker_iteration_failed")
-                stop.wait(poll_interval)
-        log.info("worker_stopped")
+    def step(self) -> bool:
+        self.fail_stuck_runs()
+        return self.process_next()
 
     def _claim(self) -> ClaimedRun | UUID | None:
         with self.session_factory() as session:

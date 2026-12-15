@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from evidea.modules.predictions.inference import StubModel
 from evidea.modules.predictions.worker import PredictionWorker
+from evidea.worker import run_forever
 
 
 class ScriptedWorker(PredictionWorker):
@@ -32,7 +33,7 @@ def test_loop_keeps_going_after_errors_and_stops_on_request() -> None:
     stop = threading.Event()
     worker = ScriptedWorker([True, RuntimeError("database hiccup"), False], stop)
 
-    worker.run_forever(poll_interval=0.01, stop=stop)
+    run_forever([worker], poll_interval=0.01, stop=stop)
 
     assert worker.calls == ["stuck", "next", "stuck", "next", "stuck", "next"]
 
@@ -41,3 +42,26 @@ def test_process_all_counts_processed_runs() -> None:
     stop = threading.Event()
     worker = ScriptedWorker([True, True, False], stop)
     assert worker.process_all() == 2
+
+
+class CountingJob:
+    def __init__(self, busy_steps: int) -> None:
+        self.busy_steps = busy_steps
+        self.calls = 0
+
+    def step(self) -> bool:
+        self.calls += 1
+        if self.calls == 3:
+            raise RuntimeError("lab hiccup")
+        return self.calls <= self.busy_steps
+
+
+def test_every_job_gets_a_step_and_one_failing_job_does_not_stop_the_others() -> None:
+    stop = threading.Event()
+    predictions = ScriptedWorker([True, True, True, False], stop)
+    lab = CountingJob(busy_steps=5)
+
+    run_forever([predictions, lab], poll_interval=0.01, stop=stop)
+
+    assert predictions.calls.count("next") == 4
+    assert lab.calls == 4
