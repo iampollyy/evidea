@@ -94,6 +94,10 @@ HEALTHY = Scenario(code="healthy", name="Healthy", group="healthy")
 SCENARIOS: dict[str, Scenario] = {scenario.code: scenario for scenario in (HEALTHY,)}
 
 
+def pick_scenario(rng: Random) -> Scenario:
+    return rng.choice(list(SCENARIOS.values()))
+
+
 def draw(rng: Random, scenario: Scenario = HEALTHY) -> LabDraw:
     ranges = {**HEALTHY_RANGES, **scenario.overrides}
     values = {code: _sample(rng, value_range) for code, value_range in ranges.items()}

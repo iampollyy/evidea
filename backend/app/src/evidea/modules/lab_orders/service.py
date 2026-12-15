@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from evidea.core.errors import ConflictError, DomainValidationError, NotFoundError
+from evidea.core.errors import ConflictError, NotFoundError, ServiceUnavailableError
 from evidea.core.sql import violated_constraint
 from evidea.modules.audit.service import record_event
 from evidea.modules.catalog.models import LabPanel
@@ -15,8 +15,6 @@ from evidea.modules.lab_orders.repository import (
     LabOrderRepository,
     OrderRow,
 )
-from evidea.modules.lab_orders.schemas import LabOrderCreate
-from evidea.modules.lab_orders.simulator import SCENARIOS, Scenario
 from evidea.modules.patients.models import Patient
 from evidea.modules.patients.repository import PatientRepository
 from evidea.modules.patients.service import PatientArchivedError
@@ -31,6 +29,10 @@ class LabOrderInProgressError(ConflictError):
         super().__init__(extra={"existingOrderId": str(existing_order_id)})
 
 
+class NoLabPanelsError(ServiceUnavailableError):
+    code, title = "NO_LAB_PANELS", "No active lab panels"
+
+
 @dataclass(frozen=True)
 class OrderView:
     order: LabOrder
@@ -40,25 +42,23 @@ class OrderView:
 
 
 class LabOrderService:
-    def __init__(self, session: Session, *, scenarios_enabled: bool) -> None:
+    def __init__(self, session: Session) -> None:
         self.session = session
         self.repo = LabOrderRepository(session)
         self.patients = PatientRepository(session)
-        self.scenarios_enabled = scenarios_enabled
 
-    def scenarios(self) -> list[Scenario]:
-        return list(SCENARIOS.values()) if self.scenarios_enabled else []
-
-    def create(self, patient_id: UUID, data: LabOrderCreate, *, actor: Doctor) -> OrderView:
+    def create(self, patient_id: UUID, *, actor: Doctor) -> OrderView:
         patient = self._patient(patient_id)
         if patient.is_archived:
             raise PatientArchivedError()
-        panels = self._validate(data)
         existing = self.repo.open_order(patient.id)
         if existing is not None:
             raise LabOrderInProgressError(existing.id)
+        panels = self.repo.active_panels()
+        if not panels:
+            raise NoLabPanelsError("Load the lab catalog first.")
 
-        order = LabOrder(patient_id=patient.id, ordered_by=actor.id, scenario=data.scenario)
+        order = LabOrder(patient_id=patient.id, ordered_by=actor.id)
         try:
             self.repo.add_order(order, panels)
         except IntegrityError as error:
@@ -88,23 +88,6 @@ class LabOrderService:
             raise NotFoundError()
         return patient
 
-    def _validate(self, data: LabOrderCreate) -> list[LabPanel]:
-        errors: list[dict[str, str]] = []
-        found = self.repo.active_panels_by_code(data.panel_codes)
-        seen: set[str] = set()
-        for index, code in enumerate(data.panel_codes):
-            field = f"panelCodes.{index}"
-            if code in seen:
-                errors.append(_error(field, "Panel is listed twice", "duplicate"))
-            elif code not in found:
-                errors.append(_error(field, "Unknown or inactive lab panel", "unknown_panel"))
-            seen.add(code)
-        if data.scenario is not None and data.scenario not in {s.code for s in self.scenarios()}:
-            errors.append(_error("scenario", "Unknown simulated outcome", "unknown_scenario"))
-        if errors:
-            raise DomainValidationError(errors)
-        return [found[code] for code in dict.fromkeys(data.panel_codes)]
-
     def _views(self, rows: list[OrderRow]) -> list[OrderView]:
         ids = [order.id for order, _ in rows]
         panels = self.repo.panels(ids)
@@ -118,7 +101,3 @@ class LabOrderService:
             )
             for order, doctor in rows
         ]
-
-
-def _error(field: str, message: str, code: str) -> dict[str, str]:
-    return {"field": field, "message": message, "code": code}

@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from evidea.modules.doctors.models import Doctor
-from evidea.modules.lab_orders.simulator import HEALTHY_RANGES
+from evidea.modules.lab_orders.simulator import HEALTHY_RANGES, SCENARIOS
 from evidea.modules.lab_orders.worker import NOTHING_TO_REPORT_MESSAGE, LabOrderWorker
 from tests.integration.conftest import Catalog, audit_messages
 
@@ -34,11 +34,8 @@ def create_patient(api: TestClient) -> dict[str, Any]:
     return patient
 
 
-def order(api: TestClient, patient_id: str, *codes: str, **extra: Any) -> dict[str, Any]:
-    response = api.post(
-        f"/api/v1/patients/{patient_id}/lab-orders",
-        json={"panelCodes": list(codes or ("MUSCLE", "CBC")), **extra},
-    )
+def order(api: TestClient, patient_id: str) -> dict[str, Any]:
+    response = api.post(f"/api/v1/patients/{patient_id}/lab-orders")
     assert response.status_code == 202, response.text
     created: dict[str, Any] = response.json()
     return created
@@ -56,9 +53,7 @@ def test_order_is_queued_as_pending(
 ) -> None:
     patient = create_patient(api)
 
-    response = api.post(
-        f"/api/v1/patients/{patient['id']}/lab-orders", json={"panelCodes": ["MUSCLE", "CBC"]}
-    )
+    response = api.post(f"/api/v1/patients/{patient['id']}/lab-orders")
 
     assert response.status_code == 202
     created = response.json()
@@ -66,7 +61,7 @@ def test_order_is_queued_as_pending(
     assert response.headers["Retry-After"] == "2"
     assert created["status"] == "pending"
     assert created["patientId"] == patient["id"]
-    assert created["scenario"] is None
+    assert "scenario" not in created
     assert created["reportCount"] == 0
     assert created["startedAt"] is None and created["completedAt"] is None
     assert created["orderedBy"]["id"] == str(clinician.id)
@@ -80,7 +75,7 @@ def test_second_order_while_open_returns_the_existing_one(
     patient = create_patient(api)
     first = order(api, patient["id"])
 
-    again = api.post(f"/api/v1/patients/{patient['id']}/lab-orders", json={"panelCodes": ["CBC"]})
+    again = api.post(f"/api/v1/patients/{patient['id']}/lab-orders")
 
     assert again.status_code == 409
     assert again.json()["code"] == "LAB_ORDER_IN_PROGRESS"
@@ -128,15 +123,15 @@ def test_patient_with_labs_gets_only_the_fresh_draw_and_can_order_again(
     api: TestClient, clinician: Doctor, lab_catalog: Catalog, lab: LabOrderWorker
 ) -> None:
     patient = create_patient(api)
-    first = order(api, patient["id"], "CBC")
+    first = order(api, patient["id"])
     lab.process_all()
 
-    second = order(api, patient["id"], "CBC")
+    second = order(api, patient["id"])
     lab.process_all()
 
     done = api.get(f"/api/v1/lab-orders/{second['id']}").json()
-    assert done["reportCount"] == 1
-    assert len(lab_reports(api, patient["id"])) == 4
+    assert done["reportCount"] == 2
+    assert len(lab_reports(api, patient["id"])) == 8
     listed = api.get(f"/api/v1/patients/{patient['id']}/lab-orders").json()["items"]
     assert [o["id"] for o in listed] == [second["id"], first["id"]]
 
@@ -161,7 +156,7 @@ def test_new_case_links_the_delivered_reports(
     api: TestClient, clinician: Doctor, lab_catalog: Catalog, lab: LabOrderWorker
 ) -> None:
     patient = create_patient(api)
-    order(api, patient["id"], "CBC")
+    order(api, patient["id"])
     lab.process_all()
 
     response = api.post(
@@ -170,7 +165,7 @@ def test_new_case_links_the_delivered_reports(
     )
 
     assert response.status_code == 201, response.text
-    assert len(response.json()["labReports"]) == 3
+    assert len(response.json()["labReports"]) == 6
 
 
 def test_order_fails_when_the_lab_has_nothing_to_report(
@@ -195,9 +190,10 @@ def test_order_fails_when_the_lab_has_nothing_to_report(
         ),
         {"p": panel_id},
     )
+    owner_session.execute(text("UPDATE lab_panels SET is_active = FALSE WHERE code <> 'NOTES'"))
     owner_session.commit()
     patient = create_patient(api)
-    created = order(api, patient["id"], "NOTES")
+    created = order(api, patient["id"])
 
     lab.process_all()
 
@@ -208,40 +204,36 @@ def test_order_fails_when_the_lab_has_nothing_to_report(
     assert f"lab_order.failed id={created['id']}" in audit_messages(owner_session)
 
 
-def test_invalid_panels_and_scenarios_are_rejected(
-    api: TestClient, clinician: Doctor, lab_catalog: Catalog
+def test_order_needs_an_active_lab_catalog(
+    api: TestClient, clinician: Doctor, lab_catalog: Catalog, owner_session: Session
 ) -> None:
+    owner_session.execute(text("UPDATE lab_panels SET is_active = FALSE"))
+    owner_session.commit()
     patient = create_patient(api)
 
-    response = api.post(
-        f"/api/v1/patients/{patient['id']}/lab-orders",
-        json={"panelCodes": ["CBC", "NOPE", "OLD", "CBC"], "scenario": "healthy"},
+    response = api.post(f"/api/v1/patients/{patient['id']}/lab-orders")
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "NO_LAB_PANELS"
+
+
+def test_lab_picks_the_outcome_and_keeps_it_out_of_the_api(
+    api: TestClient,
+    clinician: Doctor,
+    lab_catalog: Catalog,
+    lab: LabOrderWorker,
+    owner_session: Session,
+) -> None:
+    patient = create_patient(api)
+    created = order(api, patient["id"])
+
+    lab.accept_next()
+
+    stored = owner_session.scalar(
+        text("SELECT scenario FROM lab_orders WHERE order_id = :o"), {"o": created["id"]}
     )
-
-    assert response.status_code == 422
-    errors = {(e["field"], e["code"]) for e in response.json()["errors"]}
-    assert errors == {
-        ("panelCodes.1", "unknown_panel"),
-        ("panelCodes.2", "unknown_panel"),
-        ("panelCodes.3", "duplicate"),
-        ("scenario", "unknown_scenario"),
-    }
-    empty = api.post(f"/api/v1/patients/{patient['id']}/lab-orders", json={"panelCodes": []})
-    assert empty.status_code == 422
-
-
-def test_scenarios_are_offered_only_in_demo_mode(
-    api: TestClient, clinician: Doctor, lab_catalog: Catalog
-) -> None:
-    assert api.get("/api/v1/lab-orders/scenarios").json() == {"items": []}
-
-    api.app.state.settings.lab_simulator_scenarios = True  # type: ignore[attr-defined]
-    scenarios = api.get("/api/v1/lab-orders/scenarios").json()["items"]
-    patient = create_patient(api)
-    created = order(api, patient["id"], "CBC", scenario="healthy")
-
-    assert {"code": "healthy", "name": "Healthy", "group": "healthy"} in scenarios
-    assert created["scenario"] == "healthy"
+    assert stored in SCENARIOS
+    assert "scenario" not in api.get(f"/api/v1/lab-orders/{created['id']}").json()
 
 
 def test_archived_and_unknown_patients_and_orders(
@@ -250,21 +242,16 @@ def test_archived_and_unknown_patients_and_orders(
     patient = create_patient(api)
     assert api.post(f"/api/v1/patients/{patient['id']}/archive").status_code == 200
 
-    archived = api.post(
-        f"/api/v1/patients/{patient['id']}/lab-orders", json={"panelCodes": ["CBC"]}
-    )
+    archived = api.post(f"/api/v1/patients/{patient['id']}/lab-orders")
     missing = uuid4()
 
     assert archived.status_code == 409
     assert archived.json()["code"] == "PATIENT_ARCHIVED"
-    assert (
-        api.post(f"/api/v1/patients/{missing}/lab-orders", json={"panelCodes": ["CBC"]}).status_code
-        == 404
-    )
+    assert api.post(f"/api/v1/patients/{missing}/lab-orders").status_code == 404
     assert api.get(f"/api/v1/patients/{missing}/lab-orders").status_code == 404
     assert api.get(f"/api/v1/lab-orders/{missing}").status_code == 404
 
 
 def test_lab_orders_require_a_session(api: TestClient) -> None:
-    assert api.get("/api/v1/lab-orders/scenarios").status_code == 401
+    assert api.post(f"/api/v1/patients/{uuid4()}/lab-orders").status_code == 401
     assert api.get(f"/api/v1/lab-orders/{uuid4()}").status_code == 401

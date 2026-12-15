@@ -10,6 +10,7 @@ from evidea.modules.lab_orders.simulator import (
     Range,
     Scenario,
     draw,
+    pick_scenario,
 )
 
 
@@ -66,6 +67,11 @@ def test_scenario_overrides_win_over_derived_values() -> None:
 
 def test_healthy_is_the_only_scenario_for_now() -> None:
     assert SCENARIOS == {"healthy": HEALTHY}
+
+
+def test_the_lab_picks_a_known_scenario_reproducibly() -> None:
+    assert pick_scenario(Random("order:-1")) is pick_scenario(Random("order:-1"))
+    assert pick_scenario(Random(1)).code in SCENARIOS
 
 
 def test_fixed_neutrophils_scale_the_rest_of_the_differential() -> None:

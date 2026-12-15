@@ -21,14 +21,10 @@ class LabOrderRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def active_panels_by_code(self, codes: Iterable[str]) -> dict[str, LabPanel]:
-        codes = set(codes)
-        if not codes:
-            return {}
-        rows = self.session.scalars(
-            select(LabPanel).where(LabPanel.code.in_(codes), LabPanel.is_active)
-        ).all()
-        return {panel.code: panel for panel in rows}
+    def active_panels(self) -> list[LabPanel]:
+        return list(
+            self.session.scalars(select(LabPanel).where(LabPanel.is_active).order_by(LabPanel.name))
+        )
 
     def open_order(self, patient_id: UUID) -> LabOrder | None:
         return self.session.scalars(

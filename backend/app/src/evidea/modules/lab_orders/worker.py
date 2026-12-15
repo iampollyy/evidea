@@ -13,7 +13,14 @@ from evidea.modules.cases.models import LabReport, LabResultItem
 from evidea.modules.catalog.models import LabAnalyte
 from evidea.modules.lab_orders.models import LabOrder
 from evidea.modules.lab_orders.repository import LabOrderRepository
-from evidea.modules.lab_orders.simulator import ARCHIVE_DRAWS, HEALTHY, SCENARIOS, LabDraw, draw
+from evidea.modules.lab_orders.simulator import (
+    ARCHIVE_DRAWS,
+    HEALTHY,
+    SCENARIOS,
+    LabDraw,
+    draw,
+    pick_scenario,
+)
 
 log = get_logger("evidea.worker")
 
@@ -60,6 +67,7 @@ class LabOrderWorker:
             if order is None:
                 return False
             order.status = "processing"
+            order.scenario = pick_scenario(_rng(order.id, -1)).code
             session.commit()
             log.info("lab_order_accepted", order_id=str(order.id))
             return True
