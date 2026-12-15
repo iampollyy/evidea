@@ -8,6 +8,7 @@ import type { CaseDetail } from './caseReview.types';
 import type { FormErrors, PersonalInfoValues } from './forms.types';
 import type { AnamnesisValues, CaseSummary, LabReport } from './cases.types';
 import type { ClinicalCaseOption } from './clinicalCases.types';
+import type { LabOrderSection } from './labOrders.types';
 import type { LabResult } from './labResults.types';
 import type { PatientDetail } from './patients.types';
 
@@ -36,6 +37,7 @@ export interface PatientAnamnesisSection {
 export interface PatientLaboratorySection {
   results: LabResult[];
   error: string | null;
+  orders: LabOrderSection;
 }
 
 export interface PatientDiagnosticsSection {

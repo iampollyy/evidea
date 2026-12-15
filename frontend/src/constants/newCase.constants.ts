@@ -15,4 +15,6 @@ export const NEW_CASE_COPY = {
   labTitle: 'Laboratory data for this case',
   labNote:
     'All laboratory reports on record are attached to the case with their collection dates, so the analysis can follow trends over time.',
+  noLabsNote:
+    'No laboratory results on record yet. To include them, order lab tests on the patient’s Laboratory Tests tab before creating the case.',
 };

@@ -4,6 +4,7 @@ export const PATIENT_ID = '7f3a2c10-0000-4000-8000-000000000001';
 export const CASE_ID = 'c1d2e3f4-0000-4000-8000-000000000002';
 export const RUN_ID = 'a9b8c7d6-0000-4000-8000-000000000003';
 export const HYPOTHESIS_ID = 'h0000001-0000-4000-8000-000000000004';
+export const LAB_ORDER_ID = 'b1b2b3b4-0000-4000-8000-000000000006';
 
 const NOW = '2026-11-20T09:30:00Z';
 
@@ -96,6 +97,69 @@ const explanation = {
   },
 };
 
+const labCatalog = {
+  categories: [
+    {
+      id: 'category-hem',
+      code: 'HEM',
+      name: 'Hematology',
+      panels: [
+        { id: 'panel-cbc', code: 'CBC', name: 'Complete blood count', analytes: [] },
+        { id: 'panel-diff', code: 'DIFF', name: 'White blood cell differential', analytes: [] },
+      ],
+    },
+    {
+      id: 'category-uri',
+      code: 'URI',
+      name: 'Urine',
+      panels: [{ id: 'panel-ua', code: 'UA', name: 'Urinalysis', analytes: [] }],
+    },
+  ],
+};
+
+const hemoglobin = {
+  id: 'analyte-hgb',
+  code: 'HGB',
+  name: 'Hemoglobin',
+  unit: 'g/dL',
+  dataType: 'numeric',
+};
+
+function labReport(id: string, collectedAt: string, value: number) {
+  return {
+    id,
+    panel: { id: 'panel-cbc', code: 'CBC', name: 'Complete blood count' },
+    collectedAt,
+    createdAt: NOW,
+    results: [{ id: `${id}-hgb`, analyte: hemoglobin, value }],
+  };
+}
+
+const deliveredReports = [
+  labReport('report-now', NOW, 14.2),
+  labReport('report-60', '2026-09-21T09:30:00Z', 13.9),
+  labReport('report-180', '2026-05-24T09:30:00Z', 14.4),
+];
+
+function labOrder(status: string, panelCodes: string[], reportCount = 0) {
+  const panels = labCatalog.categories
+    .flatMap((category) => category.panels)
+    .filter((panel) => panelCodes.includes(panel.code))
+    .map(({ id, code, name }) => ({ id, code, name }));
+  return {
+    id: LAB_ORDER_ID,
+    patientId: PATIENT_ID,
+    status,
+    panels,
+    orderedBy: { id: user.id, name: user.name, surname: user.surname },
+    reportCount,
+    createdAt: NOW,
+    startedAt: status === 'pending' ? null : NOW,
+    completedAt: status === 'completed' ? NOW : null,
+    errorMessage: null,
+  };
+}
+
 function json(route: Route, body: unknown, status = 200, headers: Record<string, string> = {}) {
   return route.fulfill({
     status,
@@ -107,10 +171,16 @@ function json(route: Route, body: unknown, status = 200, headers: Record<string,
 
 export interface MockApiOptions {
   explanationStatus?: number;
+  onLabOrder?: () => void;
 }
 
-export async function mockApi(page: Page, { explanationStatus = 200 }: MockApiOptions = {}) {
+export async function mockApi(
+  page: Page,
+  { explanationStatus = 200, onLabOrder }: MockApiOptions = {},
+) {
   let runPolls = 0;
+  let orderPolls = 0;
+  let orderedPanels: string[] | null = null;
 
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
 
@@ -137,8 +207,27 @@ export async function mockApi(page: Page, { explanationStatus = 200 }: MockApiOp
         meta: { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 },
       });
     }
+    const labsDelivered = orderedPanels !== null && orderPolls >= 2;
     if (pathname === `/api/v1/patients/${PATIENT_ID}/lab-reports`)
-      return json(route, { items: [] });
+      return json(route, { items: labsDelivered ? deliveredReports : [] });
+    if (pathname === `/api/v1/patients/${PATIENT_ID}/lab-orders` && method === 'POST') {
+      onLabOrder?.();
+      orderedPanels = labCatalog.categories.flatMap((category) =>
+        category.panels.map((panel) => panel.code),
+      );
+      orderPolls = 0;
+      return json(route, labOrder('pending', orderedPanels), 202, { 'Retry-After': '1' });
+    }
+    if (pathname === `/api/v1/patients/${PATIENT_ID}/lab-orders`) {
+      return json(route, { items: orderedPanels ? [labOrder('pending', orderedPanels)] : [] });
+    }
+    if (pathname === `/api/v1/lab-orders/${LAB_ORDER_ID}` && orderedPanels) {
+      orderPolls += 1;
+      const status = orderPolls >= 2 ? 'completed' : 'processing';
+      return json(route, labOrder(status, orderedPanels, orderPolls >= 2 ? 3 : 0), 200, {
+        'Retry-After': '1',
+      });
+    }
     if (pathname === `/api/v1/cases/${CASE_ID}`) {
       return json(route, {
         id: CASE_ID,

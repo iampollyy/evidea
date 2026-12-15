@@ -18,11 +18,13 @@ import type {
 } from '@/shared/types/patientProfile.types';
 import { getFieldErrors } from '@/utils/apiErrors';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { toPendingLabResults } from '@/utils/labOrders';
 import { toClinicalCaseOption } from '@/utils/mappers/clinicalCases';
 import { toLabResult } from '@/utils/mappers/labReports';
 import { toBannerPatient, toPatientInput, toPersonalInfoValues } from '@/utils/mappers/patient';
 import { getLatestVitalSigns } from '@/utils/patientProfile';
 import { validateAnamnesis } from '@/utils/validation/anamnesis';
+import { usePatientLabOrders } from './usePatientLabOrders';
 
 async function loadCases(patientId: string, signal: AbortSignal) {
   const cases = await listPatientCases(patientId, signal);
@@ -65,6 +67,18 @@ export function usePatientProfile(patientId: string): PatientProfileData {
   const latestCase = profile?.latestCase ?? null;
   const vitals = latestCase ? getLatestVitalSigns(latestCase.vitalSigns) : null;
   const canEdit = patient?.status === 'active';
+
+  const reloadLabReports = () => {
+    listPatientLabReports(patientId)
+      .then((labReports) =>
+        setProfile((current) => current && { ...current, labReports, labError: null }),
+      )
+      .catch((reason: unknown) =>
+        setProfile((current) => current && { ...current, labError: getErrorMessage(reason) }),
+      );
+  };
+
+  const labOrders = usePatientLabOrders(patientId, canEdit, reloadLabReports);
 
   const savePersonalInfo = async (values: PersonalInfoValues) => {
     setPersonalState({ isEditing: true, isSaving: true, saveError: null, fieldErrors: {} });
@@ -134,8 +148,12 @@ export function usePatientProfile(patientId: string): PatientProfileData {
       onSave: saveAnamnesis,
     },
     laboratory: {
-      results: profile?.labReports.map(toLabResult) ?? [],
+      results: [
+        ...toPendingLabResults(labOrders.order),
+        ...(profile?.labReports.map(toLabResult) ?? []),
+      ],
       error: profile?.labError ?? null,
+      orders: labOrders,
     },
     diagnostics: {
       cases: profile?.cases.map(toClinicalCaseOption) ?? [],
