@@ -146,7 +146,7 @@ The deployed model is exactly the model evaluated on the test set.
 
 Balanced class weights make the raw scores much higher than the real share of patients with the disease, and the scores of different diseases are not comparable. Each disease therefore gets a Platt calibration: a logistic regression from the out-of-fold log-odds to the label. Its validation quality is measured with a nested cross-validation of the calibration itself; the stored calibration is fitted on all out-of-fold scores and applied unchanged to the test set. Calibrated scores are probabilities for the training population (inpatients, about a quarter of them with one of the diseases), not for the general population.
 
-For precision, recall, F1 and confusion matrices every disease gets a decision threshold: the calibrated score that maximises F1 on the validation scores. EVIDEA itself ranks hypotheses and does not use the thresholds.
+For precision, recall, F1 and confusion matrices every disease gets a decision threshold: the calibrated score that maximises F1 on the validation scores. EVIDEA uses these thresholds as alert thresholds. `export_model.py` stores the threshold of every disease whose validation ROC AUC (all patients) is at least 0.75 (`--min-alert-roc-auc`) in the model's `eval_metrics`, and the API marks each hypothesis as above or below it. The other diseases are listed as `weak_signal` and get no alert threshold: their F1-optimal threshold is close to the prevalence, so it would flag almost every patient.
 
 Metrics are reported for validation and test, each for all patients and for ICD-10 coded admissions only:
 
@@ -215,7 +215,7 @@ Renames the lab features from MIMIC-IV item ids to EVIDEA analyte codes (`51222_
 | File | Content |
 |---|---|
 | `evidea_model.joblib` | name, version, scikit-learn version, feature names, unit of every lab code, one model and its calibration per disease |
-| `register_model.sql` | adds the model to `model_versions` with its test set metrics on ICD-10 coded admissions and makes it the active model; adds or activates every disease the model scores, with name, ICD-10 code and inheritance from `selected_diseases.csv` |
+| `register_model.sql` | adds the model to `model_versions` with its test set metrics on ICD-10 coded admissions and its alert thresholds, and makes it the active model (running it again updates the metrics and thresholds); adds or activates every disease the model scores, with name, ICD-10 code and inheritance from `selected_diseases.csv` |
 
 Apply it as the database owner after `demo_seed.sql`, which activates the demo stub again:
 

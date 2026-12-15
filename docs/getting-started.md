@@ -55,6 +55,9 @@ request a demo prediction.
 3. After about ten seconds the results appear: today's draw for every panel and two earlier
    draws from the lab archive.
 4. Select **Add New Case**; the case attaches all lab reports, and the analysis can start.
+5. With the trained model, a report where no disease reaches its alert threshold says
+   "No disease reached the alert threshold." Hypotheses that reach it are marked
+   **Above alert threshold**.
 
 `LAB_ACCEPT_SECONDS` and `LAB_TURNAROUND_SECONDS` in `.env` set how long the simulated lab takes.
 

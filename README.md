@@ -52,7 +52,7 @@ docker compose run --rm migrate demo-labs
 docker compose run --rm migrate register-model
 ```
 
-Then set `WORKER_MODEL_PATH=/models/evidea_model.joblib` in `.env` and run `docker compose up -d worker`. `ml/artifacts` is mounted read-only at `/models`; the worker logs `model_loaded` with the model version. Without `WORKER_MODEL_PATH` the worker uses the demo stub. `register-model` must run after `demo-seed`, which activates the stub again.
+Then set `WORKER_MODEL_PATH=/models/evidea_model.joblib` in `.env` and run `docker compose up -d worker`. `ml/artifacts` is mounted read-only at `/models`; the worker logs `model_loaded` with the model version. Without `WORKER_MODEL_PATH` the worker uses the demo stub. `register-model` must run after `demo-seed`, which activates the stub again. Run `register-model` again after `export_model.py` to update the stored metrics and alert thresholds of an already registered model.
 
 ### Database
 

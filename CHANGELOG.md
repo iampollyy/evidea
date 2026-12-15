@@ -29,6 +29,11 @@ contract version, and database migration sequence are tracked separately.
   The worker simulates the laboratory: it accepts the order, then returns one report per panel
   (with earlier archive draws for a patient without labs). Migration 0015, Lab orders API,
   pending rows and an order status line in the UI.
+- Alert thresholds: `export_model.py` stores a per-disease threshold (F1-optimal on validation,
+  only for diseases with validation ROC AUC ≥ 0.75) in `model_versions.eval_metrics`. Every
+  hypothesis returns `alertThreshold` and `aboveThreshold`; the report marks each hypothesis and
+  says "No disease reached the alert threshold." when none does. Re-running `register-model`
+  updates the metrics of an already registered model.
 
 ### Changed
 
