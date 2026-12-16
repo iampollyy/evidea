@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
@@ -29,6 +30,12 @@ class DiseaseOut(ApiModel):
     inheritance_type: str | None
 
 
+@dataclass(frozen=True)
+class DecisionRules:
+    thresholds: dict[str, float]
+    weak_signal: frozenset[str]
+
+
 def alert_thresholds(model: ModelVersion) -> dict[str, float]:
     thresholds = (model.eval_metrics or {}).get("alert_thresholds")
     if not isinstance(thresholds, dict):
@@ -40,25 +47,38 @@ def alert_thresholds(model: ModelVersion) -> dict[str, float]:
     }
 
 
+def decision_rules(model: ModelVersion) -> DecisionRules:
+    weak = (model.eval_metrics or {}).get("weak_signal")
+    return DecisionRules(
+        thresholds=alert_thresholds(model),
+        weak_signal=frozenset(str(code) for code in weak)
+        if isinstance(weak, list)
+        else frozenset(),
+    )
+
+
 class HypothesisOut(ApiModel):
     id: UUID
     rank: int
     score: float
     alert_threshold: float | None
     above_threshold: bool | None
+    weak_signal: bool
     disease: DiseaseOut
 
     @classmethod
     def build(
-        cls, hypothesis: DiseaseHypothesis, disease: Disease, threshold: float | None
+        cls, hypothesis: DiseaseHypothesis, disease: Disease, rules: DecisionRules
     ) -> "HypothesisOut":
         score = float(hypothesis.score)
+        threshold = rules.thresholds.get(disease.orpha_code)
         return cls(
             id=hypothesis.id,
             rank=hypothesis.rank,
             score=score,
             alert_threshold=threshold,
             above_threshold=None if threshold is None else score >= threshold,
+            weak_signal=disease.orpha_code in rules.weak_signal,
             disease=DiseaseOut.model_validate(disease),
         )
 

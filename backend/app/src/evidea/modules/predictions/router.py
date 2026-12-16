@@ -13,7 +13,7 @@ from evidea.modules.predictions.schemas import (
     HypothesisOut,
     PredictionRunOut,
     PredictionRunSummary,
-    alert_thresholds,
+    decision_rules,
 )
 from evidea.modules.predictions.service import RETRY_AFTER_SECONDS, PredictionService, RunView
 
@@ -25,12 +25,10 @@ def get_prediction_service(session: Session = Depends(get_session)) -> Predictio
 
 
 def _run_out(view: RunView) -> PredictionRunOut:
-    thresholds = alert_thresholds(view.row[1])
+    rules = decision_rules(view.row[1])
     return PredictionRunOut(
         **PredictionRunSummary.build(view.row).model_dump(),
-        hypotheses=[
-            HypothesisOut.build(h, d, thresholds.get(d.orpha_code)) for h, d in view.hypotheses
-        ],
+        hypotheses=[HypothesisOut.build(h, d, rules) for h, d in view.hypotheses],
     )
 
 
