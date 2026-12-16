@@ -46,3 +46,34 @@
   line-height: 1.25rem;
   text-align: center;
 }
+
+.weak {
+  border-top: 0.0625rem solid var(--ev-color-border-diagnostic);
+}
+
+.items + .weak {
+  border-top-width: 0.25rem;
+  border-top-color: var(--ev-color-neutral-040);
+}
+
+.weakHeader {
+  padding: 0.75rem 1.5rem;
+  background-color: var(--ev-color-status-info-surface);
+  border-bottom: 0.0625rem solid var(--ev-color-neutral-020);
+}
+
+.weakTitle {
+  margin: 0;
+  color: var(--ev-color-status-info-text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.weakText {
+  margin: 0.125rem 0 0;
+  color: var(--ev-color-text-diagnostic-muted);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}

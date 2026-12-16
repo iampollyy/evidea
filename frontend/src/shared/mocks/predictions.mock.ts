@@ -12,6 +12,7 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     score: 0.78,
     alertThreshold: 0.45,
     aboveThreshold: true,
+    weakSignal: false,
     disease: {
       id: 'disease-dmd',
       orphaCode: 'ORPHA:98896',
@@ -26,6 +27,7 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     score: 0.64,
     alertThreshold: 0.7,
     aboveThreshold: false,
+    weakSignal: false,
     disease: {
       id: 'disease-lgmd',
       orphaCode: 'ORPHA:263',
@@ -40,6 +42,7 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     score: 0.31,
     alertThreshold: null,
     aboveThreshold: null,
+    weakSignal: true,
     disease: {
       id: 'disease-pompe',
       orphaCode: 'ORPHA:365',
@@ -54,6 +57,7 @@ export const hypothesesMock: DiseaseHypothesis[] = [
     score: 0.24,
     alertThreshold: 0.3,
     aboveThreshold: false,
+    weakSignal: false,
     disease: {
       id: 'disease-bmd',
       orphaCode: 'ORPHA:98895',

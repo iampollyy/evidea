@@ -67,11 +67,28 @@ describe('PredictionReport', () => {
 
   it('shows no threshold state for models without thresholds', () => {
     renderReport({
-      hypotheses: hypothesesMock.map((h) => ({ ...h, alertThreshold: null, aboveThreshold: null })),
+      hypotheses: hypothesesMock.map((h) => ({
+        ...h,
+        alertThreshold: null,
+        aboveThreshold: null,
+        weakSignal: false,
+      })),
     });
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByText(/alert threshold/i)).not.toBeInTheDocument();
+  });
+
+  it('lists weak-signal diseases in their own group with their rank', () => {
+    renderReport();
+
+    const weak = screen.getByRole('region', { name: 'Weak signal' });
+    expect(within(weak).getByText('Pompe Disease')).toBeInTheDocument();
+    expect(within(weak).getByText('3')).toBeInTheDocument();
+    expect(within(weak).queryByText('Duchenne Muscular Dystrophy')).not.toBeInTheDocument();
+    const list = screen.getByRole('region', { name: 'Ranked Diagnostic Hypotheses' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(weak).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('explains that LIME was not computed instead of showing an empty chart', async () => {
