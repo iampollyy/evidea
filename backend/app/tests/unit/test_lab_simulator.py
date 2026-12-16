@@ -1,16 +1,22 @@
+from collections import Counter
 from random import Random
 
 import pytest
 
 from evidea.modules.lab_orders.simulator import (
     DIFFERENTIAL,
+    DISEASES,
     HEALTHY,
     HEALTHY_RANGES,
+    HEALTHY_WEIGHT,
+    NORMAL_PT_SECONDS,
     SCENARIOS,
+    SEX_RANGES,
     Range,
     Scenario,
     draw,
     pick_scenario,
+    scenario_weights,
 )
 
 
@@ -19,6 +25,8 @@ def test_healthy_draw_stays_inside_the_reference_ranges(seed: int) -> None:
     values = draw(Random(seed))
 
     for code, value_range in HEALTHY_RANGES.items():
+        if code == "INR":
+            continue
         value = values[code]
         assert isinstance(value, float)
         assert value_range.low <= value <= value_range.high, code
@@ -65,8 +73,66 @@ def test_scenario_overrides_win_over_derived_values() -> None:
     assert sum(float(values[code]) for code in free) == pytest.approx(90, abs=0.5)
 
 
-def test_healthy_is_the_only_scenario_for_now() -> None:
-    assert SCENARIOS == {"healthy": HEALTHY}
+def test_every_modelled_disease_has_one_scenario() -> None:
+    orpha_codes = [scenario.orpha_code for scenario in DISEASES]
+
+    assert len(DISEASES) == 23
+    assert len(set(orpha_codes)) == 23 and None not in orpha_codes
+    assert set(SCENARIOS) == {HEALTHY.code, *(scenario.code for scenario in DISEASES)}
+    assert Counter(scenario.group for scenario in DISEASES) == {"strong": 16, "weak": 7}
+
+
+def test_healthy_gets_thirty_percent_and_the_diseases_share_the_rest() -> None:
+    weights = scenario_weights(age=60)
+
+    assert weights[HEALTHY.code] == HEALTHY_WEIGHT == 0.3
+    assert sum(weights.values()) == pytest.approx(1)
+    assert len({round(w, 12) for code, w in weights.items() if code != HEALTHY.code}) == 1
+
+
+@pytest.mark.parametrize("age", [None, 18, 49])
+def test_age_restricted_diseases_are_left_out_for_younger_patients(age: int | None) -> None:
+    weights = scenario_weights(age)
+
+    assert "giant-cell-arteritis" not in weights
+    assert weights[HEALTHY.code] == 0.3
+    assert sum(weights.values()) == pytest.approx(1)
+
+
+def test_picks_follow_the_weights() -> None:
+    rng = Random(2026)
+    picks = Counter(pick_scenario(rng, 60).code for _ in range(20_000))
+
+    assert picks[HEALTHY.code] / 20_000 == pytest.approx(0.3, abs=0.015)
+    assert set(picks) == set(SCENARIOS)
+
+
+@pytest.mark.parametrize("scenario", DISEASES, ids=lambda scenario: scenario.code)
+def test_disease_draws_are_consistent(scenario: Scenario) -> None:
+    values = draw(Random(scenario.code), scenario)
+
+    assert all(not isinstance(v, float) or v >= 0 for v in values.values())
+    differential = sum(float(values[code]) for code in DIFFERENTIAL)
+    assert 70 <= differential <= 100.5
+    assert float(values["INR"]) == pytest.approx(float(values["PT"]) / NORMAL_PT_SECONDS, abs=0.01)
+    for code, value_range in scenario.overrides.items():
+        if code not in DIFFERENTIAL:
+            assert value_range.low <= float(values[code]) <= value_range.high, code
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_a_differential_never_adds_up_to_more_than_all_cells(seed: int) -> None:
+    for scenario in DISEASES:
+        values = draw(Random(seed), scenario)
+        assert sum(float(values[code]) for code in DIFFERENTIAL) <= 100.5, scenario.code
+
+
+@pytest.mark.parametrize("sex", ["female", "male"])
+def test_healthy_haemoglobin_follows_the_sex_specific_range(sex: str) -> None:
+    value_range = SEX_RANGES[sex]["HGB"]
+
+    for seed in range(30):
+        assert value_range.low <= float(draw(Random(seed), HEALTHY, sex)["HGB"]) <= value_range.high
 
 
 def test_the_lab_picks_a_known_scenario_reproducibly() -> None:
