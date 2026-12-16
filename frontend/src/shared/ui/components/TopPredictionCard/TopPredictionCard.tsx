@@ -23,8 +23,8 @@ export function TopPredictionCard({ hypothesis, isDemo, className }: TopPredicti
           : hypothesis.weakSignal
             ? WEAK_SIGNAL_COPY.topCaption
             : isDemo
-            ? 'Demo model score'
-            : 'Ensemble model score'}
+              ? 'Demo model score'
+              : 'Ensemble model score'}
       </p>
     </article>
   );
