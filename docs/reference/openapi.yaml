@@ -1177,6 +1177,7 @@ paths:
                     score: 0.62
                     alertThreshold: null
                     aboveThreshold: null
+                    weakSignal: false
                     disease:
                       id: 1d2c3b4a-5e6f-4789-8a9b-0c1d2e3f4a5b
                       orphaCode: 'ORPHA:365'
@@ -1188,6 +1189,7 @@ paths:
                     score: 0.21
                     alertThreshold: null
                     aboveThreshold: null
+                    weakSignal: false
                     disease:
                       id: 1d2c3b4a-5e6f-4789-8a9b-0c1d2e3f4a5c
                       orphaCode: 'ORPHA:368'
@@ -2169,7 +2171,7 @@ components:
 
     Hypothesis:
       type: object
-      required: [id, rank, score, alertThreshold, aboveThreshold, disease]
+      required: [id, rank, score, alertThreshold, aboveThreshold, weakSignal, disease]
       properties:
         id: { type: string, format: uuid }
         rank: { type: integer, minimum: 1 }
@@ -2179,12 +2181,19 @@ components:
           minimum: 0
           maximum: 1
           description: >-
-            Score from which the model version flags this disease, chosen on validation data.
+            Score from which the model version flags this disease: the F2-optimal threshold on
+            the validation scores.
             Null when the model has no reliable threshold for the disease (its validation
             ROC AUC is too low) or no thresholds at all.
         aboveThreshold:
           type: [boolean, 'null']
           description: Whether the score reached alertThreshold. Null when alertThreshold is null.
+        weakSignal:
+          type: boolean
+          description: >-
+            True when the model version lists this disease as a weak signal: its validation
+            ROC AUC is too low for an alert threshold, so the disease is ranked but never
+            raises an alert.
         disease: { $ref: '#/components/schemas/Disease' }
 
     Disease:

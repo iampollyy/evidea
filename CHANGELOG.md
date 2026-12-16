@@ -29,11 +29,17 @@ contract version, and database migration sequence are tracked separately.
   The worker simulates the laboratory: it accepts the order, then returns one report per panel
   (with earlier archive draws for a patient without labs). Migration 0015, Lab orders API,
   pending rows and an order status line in the UI.
-- Alert thresholds: `export_model.py` stores a per-disease threshold (F1-optimal on validation,
-  only for diseases with validation ROC AUC ≥ 0.75) in `model_versions.eval_metrics`. Every
-  hypothesis returns `alertThreshold` and `aboveThreshold`; the report marks each hypothesis and
-  says "No disease reached the alert threshold." when none does. Re-running `register-model`
-  updates the metrics of an already registered model.
+- Alert thresholds: `export_model.py` stores a per-disease threshold (F2-optimal on out-of-fold
+  validation scores, `--alert-beta`, only for diseases with validation ROC AUC ≥ 0.75) in
+  `model_versions.eval_metrics` and lists the other diseases as `weak_signal`. Every hypothesis
+  returns `alertThreshold`, `aboveThreshold` and `weakSignal`; the report marks each hypothesis,
+  lists weak-signal diseases under "Weak signal" and says "No disease reached the alert
+  threshold." when none does. Re-running `register-model` updates the metrics of an already
+  registered model.
+- Simulated lab profiles: each lab order returns a healthy patient (30%) or the typical lab
+  picture of one of the 23 modelled diseases, following the patient's sex (giant cell arteritis
+  only from age 50). A model test checks that every disease with an alert threshold ranks first
+  and raises an alert for its simulated patients.
 
 ### Changed
 

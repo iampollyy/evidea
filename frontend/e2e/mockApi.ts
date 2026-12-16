@@ -61,6 +61,7 @@ const hypotheses = [
     score: 0.71,
     alertThreshold: null,
     aboveThreshold: null,
+    weakSignal: false,
     disease: {
       id: 'disease-1',
       orphaCode: '98896',
@@ -75,6 +76,7 @@ const hypotheses = [
     score: 0.19,
     alertThreshold: null,
     aboveThreshold: null,
+    weakSignal: false,
     disease: {
       id: 'disease-2',
       orphaCode: '98895',

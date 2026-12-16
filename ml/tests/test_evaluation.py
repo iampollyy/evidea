@@ -94,14 +94,20 @@ def test_evaluate_without_thresholds_skips_rare_diseases() -> None:
 
 
 def test_alert_thresholds_skip_diseases_the_model_cannot_separate() -> None:
-    diseases = {
-        "ORPHA:2": {"roc_auc": 0.9, "threshold": 0.25},
-        "ORPHA:1": {"roc_auc": 0.6, "threshold": 0.002},
-        "ORPHA:3": {"roc_auc": 0.75, "threshold": 0.1},
-    }
+    roc_auc = {"ORPHA:2": 0.9, "ORPHA:1": 0.6, "ORPHA:3": 0.75}
+    thresholds = {"ORPHA:2": 0.25, "ORPHA:1": 0.002, "ORPHA:3": 0.123456}
 
-    assert alert_thresholds(diseases, 0.75) == {
+    assert alert_thresholds(roc_auc, thresholds, min_roc_auc=0.75, beta=2.0) == {
+        "alert_beta": 2.0,
         "alert_min_roc_auc": 0.75,
-        "alert_thresholds": {"ORPHA:2": 0.25, "ORPHA:3": 0.1},
+        "alert_thresholds": {"ORPHA:2": 0.25, "ORPHA:3": 0.1235},
         "weak_signal": ["ORPHA:1"],
     }
+
+
+def test_f2_threshold_favours_recall() -> None:
+    y = np.array([[0], [1], [0], [0], [0], [1]])
+    scores = np.array([[0.1], [0.2], [0.3], [0.4], [0.5], [0.9]])
+
+    assert best_thresholds(y, scores)[0] == 0.9
+    assert best_thresholds(y, scores, beta=2.0)[0] == 0.2

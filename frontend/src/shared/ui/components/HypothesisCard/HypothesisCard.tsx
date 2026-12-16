@@ -1,4 +1,4 @@
-import { ALERT_THRESHOLD_LABELS } from '@/constants/predictionResults.constants';
+import { ALERT_THRESHOLD_LABELS, WEAK_SIGNAL_COPY } from '@/constants/predictionResults.constants';
 import type { DiseaseHypothesis } from '@/shared/types/predictions.types';
 import { Badge } from '@/shared/ui/atoms/Badge/Badge';
 import { Button } from '@/shared/ui/atoms/Button/Button';
@@ -13,7 +13,7 @@ export interface HypothesisCardProps {
 }
 
 export function HypothesisCard({ hypothesis, onExplain, className }: HypothesisCardProps) {
-  const { rank, score, alertThreshold, aboveThreshold, disease } = hypothesis;
+  const { rank, score, alertThreshold, aboveThreshold, weakSignal, disease } = hypothesis;
   const tone = getHypothesisTone(rank);
   const classes = [styles.card, styles[tone], className].filter(Boolean).join(' ');
   const scoreLabel = formatScore(score);
@@ -53,6 +53,11 @@ export function HypothesisCard({ hypothesis, onExplain, className }: HypothesisC
         >
           View explanation
         </Button>
+        {weakSignal && (
+          <Badge variant="info" size="sm" pill>
+            {WEAK_SIGNAL_COPY.badge}
+          </Badge>
+        )}
         {alertThreshold !== null && (
           <Badge variant={aboveThreshold ? 'warning' : 'neutral'} size="sm" pill>
             {ALERT_THRESHOLD_LABELS[aboveThreshold ? 'above' : 'below'](

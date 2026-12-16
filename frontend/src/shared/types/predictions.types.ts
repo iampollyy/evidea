@@ -20,6 +20,7 @@ export interface DiseaseHypothesis {
   score: number;
   alertThreshold: number | null;
   aboveThreshold: boolean | null;
+  weakSignal: boolean;
   disease: Disease;
 }
 

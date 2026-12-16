@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from random import Random
 from uuid import UUID, uuid4
@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.orm import Session, sessionmaker
 
 from evidea.core.logging import get_logger
+from evidea.domain.person import age_on
 from evidea.modules.audit.service import record_event
 from evidea.modules.cases.domain import to_columns, value_matches_type
 from evidea.modules.cases.models import LabReport, LabResultItem
@@ -21,6 +22,7 @@ from evidea.modules.lab_orders.simulator import (
     draw,
     pick_scenario,
 )
+from evidea.modules.patients.models import Patient
 
 log = get_logger("evidea.worker")
 
@@ -67,7 +69,9 @@ class LabOrderWorker:
             if order is None:
                 return False
             order.status = "processing"
-            order.scenario = pick_scenario(_rng(order.id, -1)).code
+            patient = session.get(Patient, order.patient_id)
+            age = age_on(patient.birth_date, datetime.now(UTC).date()) if patient else None
+            order.scenario = pick_scenario(_rng(order.id, -1), age).code
             session.commit()
             log.info("lab_order_accepted", order_id=str(order.id))
             return True
@@ -96,10 +100,12 @@ class LabOrderWorker:
         analytes = repo.active_analytes(panel.id for panel in panels)
         collected_at = order.started_at or order.created_at
         scenario = SCENARIOS.get(order.scenario or HEALTHY.code, HEALTHY)
-        draws = [Draw(collected_at, draw(_rng(order.id, 0), scenario))]
+        patient = session.get(Patient, order.patient_id)
+        sex = patient.sex if patient else None
+        draws = [Draw(collected_at, draw(_rng(order.id, 0), scenario, sex))]
         if not repo.has_lab_reports(order.patient_id):
             draws += [
-                Draw(collected_at - age, draw(_rng(order.id, index), HEALTHY))
+                Draw(collected_at - age, draw(_rng(order.id, index), HEALTHY, sex))
                 for index, age in enumerate(ARCHIVE_DRAWS, start=1)
             ]
         reports = 0

@@ -36,29 +36,36 @@ def ranking(scores: np.ndarray, truth: Sequence[set[int]], rows: np.ndarray) -> 
     }
 
 
-def best_thresholds(y: np.ndarray, scores: np.ndarray) -> np.ndarray:
+def best_thresholds(y: np.ndarray, scores: np.ndarray, beta: float = 1.0) -> np.ndarray:
     thresholds = np.full(y.shape[1], 0.5)
+    weight = beta**2
     for index in range(y.shape[1]):
         if y[:, index].sum() == 0:
             continue
         precision, recall, cuts = precision_recall_curve(y[:, index], scores[:, index])
-        f1 = 2 * precision[:-1] * recall[:-1] / np.maximum(precision[:-1] + recall[:-1], 1e-12)
-        thresholds[index] = float(cuts[int(np.argmax(f1))])
+        precision, recall = precision[:-1], recall[:-1]
+        f_beta = (1 + weight) * precision * recall / np.maximum(weight * precision + recall, 1e-12)
+        thresholds[index] = float(cuts[int(np.argmax(f_beta))])
     return thresholds
 
 
 def alert_thresholds(
-    diseases: Mapping[str, Mapping[str, float]], min_roc_auc: float
+    roc_auc: Mapping[str, float],
+    thresholds: Mapping[str, float],
+    *,
+    min_roc_auc: float,
+    beta: float,
 ) -> dict[str, object]:
-    thresholds = {
-        code: metrics["threshold"]
-        for code, metrics in sorted(diseases.items())
-        if metrics["roc_auc"] >= min_roc_auc
+    alerts = {
+        code: round(float(thresholds[code]), 4)
+        for code in sorted(roc_auc)
+        if roc_auc[code] >= min_roc_auc
     }
     return {
+        "alert_beta": beta,
         "alert_min_roc_auc": min_roc_auc,
-        "alert_thresholds": thresholds,
-        "weak_signal": sorted(code for code in diseases if code not in thresholds),
+        "alert_thresholds": alerts,
+        "weak_signal": sorted(code for code in roc_auc if code not in alerts),
     }
 
 

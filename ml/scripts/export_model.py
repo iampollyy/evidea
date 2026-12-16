@@ -6,13 +6,15 @@ from datetime import datetime
 from pathlib import Path
 
 import joblib
+import numpy as np
 
-from evidea_ml.evaluation import alert_thresholds
+from evidea_ml.evaluation import alert_thresholds, best_thresholds
 from evidea_ml.lab_mapping import load_mapping
 
 NAME = "evidea-gbm"
 UNINFORMATIVE_INHERITANCE = {"Not applicable", "Unknown"}
 MIN_ALERT_ROC_AUC = 0.75
+ALERT_BETA = 2.0
 
 
 def sql_text(value: str) -> str:
@@ -38,13 +40,22 @@ def disease_rows(path: Path, codes: set[str]) -> list[str]:
     return rows
 
 
+def validation_thresholds(path: Path, beta: float) -> dict[str, float]:
+    scores = np.load(path)
+    train = scores["train"]
+    thresholds = best_thresholds(scores["y"][train], scores["calibrated"][train], beta)
+    return dict(zip(map(str, scores["diseases"]), map(float, thresholds), strict=True))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, default=Path("artifacts/model.joblib"))
     parser.add_argument("--metrics", type=Path, default=Path("artifacts/metrics.json"))
+    parser.add_argument("--scores", type=Path, default=Path("artifacts/scores.npz"))
     parser.add_argument("--selected", type=Path, default=Path("data/processed/selected_diseases.csv"))
     parser.add_argument("--out", type=Path, default=Path("artifacts/evidea_model.joblib"))
     parser.add_argument("--min-alert-roc-auc", type=float, default=MIN_ALERT_ROC_AUC)
+    parser.add_argument("--alert-beta", type=float, default=ALERT_BETA)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -99,7 +110,13 @@ def main() -> None:
             if k.startswith("top_")
         },
         **alert_thresholds(
-            report["metrics"]["validation"]["all"]["diseases"], args.min_alert_roc_auc
+            {
+                code: disease["roc_auc"]
+                for code, disease in report["metrics"]["validation"]["all"]["diseases"].items()
+            },
+            validation_thresholds(args.scores, args.alert_beta),
+            min_roc_auc=args.min_alert_roc_auc,
+            beta=args.alert_beta,
         ),
     }
     activate = args.out.with_name("register_model.sql")

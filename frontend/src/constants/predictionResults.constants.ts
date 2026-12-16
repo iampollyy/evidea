@@ -27,6 +27,13 @@ export const ALERT_THRESHOLD_LABELS = {
   topCaption: 'Below the alert threshold',
 };
 
+export const WEAK_SIGNAL_COPY = {
+  badge: 'Weak signal',
+  title: 'Weak signal',
+  text: 'The model ranks these diseases, but it separates them poorly on validation data (ROC AUC below 0.75), so they never raise an alert.',
+  topCaption: 'Weak signal, no alert threshold',
+};
+
 export const EXPLANATION_LOAD_ERROR = 'The explanation for this hypothesis could not be loaded.';
 
 export const HYPOTHESES_DISCLAIMER =

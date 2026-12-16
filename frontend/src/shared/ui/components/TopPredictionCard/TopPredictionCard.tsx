@@ -1,4 +1,4 @@
-import { ALERT_THRESHOLD_LABELS } from '@/constants/predictionResults.constants';
+import { ALERT_THRESHOLD_LABELS, WEAK_SIGNAL_COPY } from '@/constants/predictionResults.constants';
 import type { DiseaseHypothesis } from '@/shared/types/predictions.types';
 import { formatScore } from '@/utils/predictions';
 import styles from './TopPredictionCard.module.scss';
@@ -20,7 +20,9 @@ export function TopPredictionCard({ hypothesis, isDemo, className }: TopPredicti
       <p className={styles.caption}>
         {hypothesis.aboveThreshold === false
           ? ALERT_THRESHOLD_LABELS.topCaption
-          : isDemo
+          : hypothesis.weakSignal
+            ? WEAK_SIGNAL_COPY.topCaption
+            : isDemo
             ? 'Demo model score'
             : 'Ensemble model score'}
       </p>

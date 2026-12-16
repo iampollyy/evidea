@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 
 from evidea.modules.predictions.models import ModelVersion
-from evidea.modules.predictions.schemas import alert_thresholds
+from evidea.modules.predictions.schemas import alert_thresholds, decision_rules
 
 
 def model(eval_metrics: dict[str, Any] | None) -> ModelVersion:
@@ -29,3 +29,13 @@ def test_only_numeric_thresholds_are_used() -> None:
     metrics = {"alert_thresholds": {"ORPHA:1": 0.25, "ORPHA:2": 1, "ORPHA:3": True, "ORPHA:4": "x"}}
 
     assert alert_thresholds(model(metrics)) == {"ORPHA:1": 0.25, "ORPHA:2": 1.0}
+
+
+def test_weak_signal_diseases_come_from_the_model_metrics() -> None:
+    rules = decision_rules(
+        model({"alert_thresholds": {"ORPHA:1": 0.2}, "weak_signal": ["ORPHA:2"]})
+    )
+
+    assert rules.thresholds == {"ORPHA:1": 0.2}
+    assert rules.weak_signal == {"ORPHA:2"}
+    assert decision_rules(model({"weak_signal": "ORPHA:2"})).weak_signal == frozenset()
