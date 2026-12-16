@@ -57,7 +57,12 @@ request a demo prediction.
 4. Select **Add New Case**; the case attaches all lab reports, and the analysis can start.
 5. With the trained model, a report where no disease reaches its alert threshold says
    "No disease reached the alert threshold." Hypotheses that reach it are marked
-   **Above alert threshold**.
+   **Above alert threshold**, and diseases the model separates poorly are listed under
+   **Weak signal**.
+
+The lab chooses each order's outcome at random: a healthy patient or the typical lab picture
+of one of the 23 modelled diseases. The app never shows which one it chose, so order again,
+for the same or another patient, to see a different result.
 
 `LAB_ACCEPT_SECONDS` and `LAB_TURNAROUND_SECONDS` in `.env` set how long the simulated lab takes.
 
