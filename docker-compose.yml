@@ -12,6 +12,8 @@ x-api-environment: &api-environment
   MAIL_FROM: ${MAIL_FROM:-EVIDEA <no-reply@evidea.local>}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   LOG_JSON: "true"
+  LAB_ACCEPT_SECONDS: ${LAB_ACCEPT_SECONDS:-2}
+  LAB_TURNAROUND_SECONDS: ${LAB_TURNAROUND_SECONDS:-8}
 
 services:
   postgres:

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { LAB_RESULT_COLUMNS } from '@/constants/labResults.constants';
 import type { LabResult } from '@/shared/types/labResults.types';
 import { LabResultRow } from '@/shared/ui/atoms/LabResultRow/LabResultRow';
@@ -7,15 +9,22 @@ import styles from './LabResultsTable.module.scss';
 export interface LabResultsTableProps {
   results: LabResult[];
   expandedResultId?: string;
+  actions?: ReactNode;
   className?: string;
 }
 
-export function LabResultsTable({ results, expandedResultId, className }: LabResultsTableProps) {
+export function LabResultsTable({
+  results,
+  expandedResultId,
+  actions,
+  className,
+}: LabResultsTableProps) {
   return (
     <SectionCard
       title="Laboratory Results & Investigations"
       subtitle="Laboratory tests and instrumental examinations"
       icon="science"
+      actions={actions}
       className={className}
     >
       <div className={styles.scrollRegion}>

@@ -1,0 +1,40 @@
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 0.0625rem solid transparent;
+  border-radius: 0.375rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.21875rem;
+}
+
+.info {
+  border-color: var(--ev-color-status-info-border);
+  background-color: var(--ev-color-status-info-surface);
+  color: var(--ev-color-status-info-text);
+}
+
+.success {
+  border-color: var(--ev-color-status-active-border);
+  background-color: var(--ev-color-status-success-surface);
+  color: var(--ev-color-status-success-text);
+}
+
+.error {
+  border-color: var(--ev-color-red-130);
+  background-color: var(--ev-color-status-error-surface);
+  color: var(--ev-color-status-error-text);
+}
+
+.icon {
+  flex-shrink: 0;
+  font-size: 1.125rem;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}

@@ -19,6 +19,7 @@ from evidea.modules.cases.router import router as cases_router
 from evidea.modules.catalog.router import router as catalog_router
 from evidea.modules.doctors.router import router as doctors_router
 from evidea.modules.health.router import router as health_router
+from evidea.modules.lab_orders.router import router as lab_orders_router
 from evidea.modules.patients.router import router as patients_router
 from evidea.modules.predictions.router import router as predictions_router
 
@@ -67,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         patients_router,
         cases_router,
         catalog_router,
+        lab_orders_router,
         predictions_router,
         health_router,
     ):

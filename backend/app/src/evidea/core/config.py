@@ -60,6 +60,9 @@ class Settings(BaseSettings):
 
     model_path: Path | None = None
 
+    lab_accept_seconds: float = Field(default=2, ge=0)
+    lab_turnaround_seconds: float = Field(default=8, ge=0)
+
     @field_validator("database_app_url")
     @classmethod
     def _use_psycopg_driver(cls, value: str) -> str:

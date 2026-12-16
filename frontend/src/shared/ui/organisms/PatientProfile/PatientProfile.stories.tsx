@@ -5,6 +5,7 @@ import { fn } from 'storybook/test';
 import { clinicalCasesMock } from '@/shared/mocks/clinicalCases.mock';
 import { clinicianUserMock } from '@/shared/mocks/currentUser.mock';
 import { doctorNavItemsMock } from '@/shared/mocks/doctorNav.mock';
+import { labOrderMock, labOrderSectionMock } from '@/shared/mocks/labOrders.mock';
 import { labResultsMock } from '@/shared/mocks/labResults.mock';
 import {
   anamnesisMock,
@@ -15,6 +16,7 @@ import {
 } from '@/shared/mocks/patientProfile.mock';
 import { WorkspaceLayout } from '@/shared/ui/organisms/WorkspaceLayout/WorkspaceLayout';
 import type { PatientProfileTab } from '@/shared/types/patientProfile.types';
+import { toPendingLabResults } from '@/utils/labOrders';
 import { PatientProfile } from './PatientProfile';
 
 const personalInfo = {
@@ -54,7 +56,7 @@ const meta = {
       notice: null,
       onSave: fn(),
     },
-    laboratory: { results: labResultsMock, error: null },
+    laboratory: { results: labResultsMock, error: null, orders: labOrderSectionMock },
     diagnostics: { cases: clinicalCasesMock, error: null },
     onNewCase: fn(),
     onCaseSelect: fn(),
@@ -105,6 +107,17 @@ export const AnamnesisWithoutCase: Story = {
 export const LaboratoryTests: Story = {
   args: {
     activeTab: 'laboratory-tests',
+  },
+};
+
+export const LaboratoryOrderInProgress: Story = {
+  args: {
+    activeTab: 'laboratory-tests',
+    laboratory: {
+      results: [...toPendingLabResults(labOrderMock), ...labResultsMock],
+      error: null,
+      orders: { ...labOrderSectionMock, order: labOrderMock, isOrderOpen: true },
+    },
   },
 };
 

@@ -108,7 +108,11 @@ export function NewCaseWizard({
             </p>
           )}
           <LabResultsTable results={labResults} />
-          <p className={styles.note}>{NEW_CASE_COPY.labNote}</p>
+          <p className={styles.note}>
+            {labResults.length === 0 && !labError
+              ? NEW_CASE_COPY.noLabsNote
+              : NEW_CASE_COPY.labNote}
+          </p>
           {submitError && (
             <p className={styles.error} role="alert">
               {submitError}

@@ -1,4 +1,5 @@
 import { ANAMNESIS_EMPTY_NOTE } from '@/constants/anamnesis.constants';
+import { LAB_ORDER_BUTTON_COPY } from '@/constants/labOrders.constants';
 import { LAB_REPORTS_SOURCE_NOTE } from '@/constants/labResults.constants';
 import { PATIENT_PROFILE_TABS } from '@/constants/patientProfile.constants';
 import type { PatientProfileProps, PatientProfileTab } from '@/shared/types/patientProfile.types';
@@ -8,6 +9,7 @@ import { PatientBanner } from '@/shared/ui/components/PatientBanner/PatientBanne
 import { PatientProfileNav } from '@/shared/ui/components/PatientProfileNav/PatientProfileNav';
 import { SectionCard } from '@/shared/ui/components/SectionCard/SectionCard';
 import { AnamnesisForm } from '@/shared/ui/organisms/AnamnesisForm/AnamnesisForm';
+import { LabOrderStatus } from '@/shared/ui/components/LabOrderStatus/LabOrderStatus';
 import { DiagnosticAnalysis } from '@/shared/ui/organisms/DiagnosticAnalysis/DiagnosticAnalysis';
 import { LabResultsTable } from '@/shared/ui/organisms/LabResultsTable/LabResultsTable';
 import { PersonalInfoForm } from '@/shared/ui/organisms/PersonalInfoForm/PersonalInfoForm';
@@ -34,6 +36,7 @@ export function PatientProfile({
   diagnostics,
 }: PatientProfileProps) {
   const navItems = PATIENT_PROFILE_TABS.map((tab) => ({ ...tab, href: getTabHref(tab.id) }));
+  const { orders } = laboratory;
   const newCase = patient?.status === 'archived' ? undefined : onNewCase;
 
   return (
@@ -120,7 +123,29 @@ export function PatientProfile({
                   {laboratory.error}
                 </p>
               )}
-              <LabResultsTable results={laboratory.results} />
+              <LabOrderStatus
+                order={orders.order}
+                justCompleted={orders.justCompleted}
+                statusError={orders.error}
+                onReorder={orders.canOrder ? () => void orders.onOrder() : undefined}
+              />
+              <LabResultsTable
+                results={laboratory.results}
+                actions={
+                  orders.canOrder && (
+                    <Button
+                      size="sm"
+                      icon={<Icon name="biotech" />}
+                      disabled={orders.isOrderOpen || orders.isSubmitting}
+                      onClick={() => void orders.onOrder()}
+                    >
+                      {orders.isSubmitting
+                        ? LAB_ORDER_BUTTON_COPY.submitting
+                        : LAB_ORDER_BUTTON_COPY.idle}
+                    </Button>
+                  )
+                }
+              />
               <p className={styles.status}>{LAB_REPORTS_SOURCE_NOTE}</p>
             </div>
           )}

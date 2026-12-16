@@ -187,6 +187,34 @@ SELECT 'v_case_latest_prediction: top hypothesis of completed run',
 FROM v_case_latest_prediction
 WHERE case_id = '00000000-0000-0000-0000-000000000201';
 
+INSERT INTO lab_orders (order_id, patient_id, ordered_by)
+VALUES ('00000000-0000-0000-0000-000000000951', '00000000-0000-0000-0000-000000000101',
+        '00000000-0000-0000-0000-000000000001');
+
+SELECT pg_temp.expect_sqlstate('lab order: invalid status',
+    $s$INSERT INTO lab_orders (patient_id, ordered_by, status)
+       VALUES ('00000000-0000-0000-0000-000000000199', '00000000-0000-0000-0000-000000000001', 'lost')$s$, '23514');
+SELECT pg_temp.expect_sqlstate('lab order: one open order per patient',
+    $s$INSERT INTO lab_orders (patient_id, ordered_by)
+       VALUES ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000001')$s$, '23505');
+SELECT pg_temp.expect_sqlstate('lab order: pending cannot jump to completed',
+    $s$UPDATE lab_orders SET status = 'completed'
+       WHERE order_id = '00000000-0000-0000-0000-000000000951'$s$, '23514');
+SELECT pg_temp.expect_sqlstate('lab report: order must belong to the same patient',
+    $s$INSERT INTO lab_reports (patient_id, panel_id, collected, order_id)
+       VALUES ('00000000-0000-0000-0000-000000000199', '00000000-0000-0000-0000-000000000602', now(),
+               '00000000-0000-0000-0000-000000000951')$s$, '23503');
+
+UPDATE lab_orders SET status = 'processing' WHERE order_id = '00000000-0000-0000-0000-000000000951';
+
+INSERT INTO test_results (label, ok, detail)
+SELECT 'lab order: processing sets started_at', started_at IS NOT NULL AND completed_at IS NULL, ''
+FROM lab_orders WHERE order_id = '00000000-0000-0000-0000-000000000951';
+
+INSERT INTO test_results (label, ok, detail) VALUES
+    ('app_write: can create lab orders', has_table_privilege('app_write', 'lab_orders', 'INSERT'), ''),
+    ('app_write: cannot delete lab orders', NOT has_table_privilege('app_write', 'lab_orders', 'DELETE'), '');
+
 CALL anonymize_patient('00000000-0000-0000-0000-000000000199');
 
 INSERT INTO test_results (label, ok, detail)

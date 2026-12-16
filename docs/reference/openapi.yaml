@@ -48,6 +48,8 @@ tags:
     description: Clinical cases with anamnesis, vital signs and lab reports.
   - name: Lab catalog
     description: Reference catalog of lab categories, panels and analytes.
+  - name: Lab orders
+    description: Lab test orders fulfilled asynchronously by the simulated lab system.
   - name: Predictions
     description: Asynchronous prediction runs, ranked hypotheses and explanations.
   - name: Health
@@ -900,6 +902,144 @@ paths:
                           - { id: 00000000-0000-0000-0000-000000000703, code: ALT, name: Alanine aminotransferase, unit: U/L, dataType: numeric }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /patients/{patientId}/lab-orders:
+    parameters:
+      - $ref: '#/components/parameters/PatientId'
+    get:
+      tags: [Lab orders]
+      operationId: listPatientLabOrders
+      summary: List the patient's lab orders
+      description: Every lab order of the patient, newest first. Not paginated.
+      responses:
+        '200':
+          description: The lab orders.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LabOrderList' }
+              example:
+                items:
+                  - id: 7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918
+                    patientId: 6d0f8a1e-2b3c-4d4e-9f5a-6b7c8d9e0f12
+                    status: completed
+                    panels:
+                      - { id: 00000000-0000-0000-0000-000000000601, code: CBC, name: Complete blood count }
+                    orderedBy: { id: 3f1c9a52-7d4e-4b8a-9c21-5e6f7a8b9c01, name: Sarah, surname: Chen }
+                    reportCount: 3
+                    createdAt: '2026-12-15T09:00:00Z'
+                    startedAt: '2026-12-15T09:00:02Z'
+                    completedAt: '2026-12-15T09:00:10Z'
+                    errorMessage: null
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Lab orders]
+      operationId: createLabOrder
+      summary: Order lab tests
+      description: |
+        Orders every active lab panel for the patient and returns immediately with status `pending`.
+        The lab system is simulated by the background worker: it accepts the order (`processing`),
+        then returns one lab report per ordered panel (`completed`). Poll `GET /lab-orders/{orderId}`
+        (recommended interval: the `Retry-After` value), then read `GET /patients/{patientId}/lab-reports`.
+
+        If the patient has no lab reports yet, the lab also returns earlier draws from its archive
+        (180 and 60 days before the order), so the patient's history shows a trend.
+
+        The simulated lab chooses the outcome itself; the request has no body.
+
+        **Idempotency:** only one open (`pending` or `processing`) order per patient is allowed. A repeated
+        request returns `409 LAB_ORDER_IN_PROGRESS` with `existingOrderId`.
+      responses:
+        '202':
+          description: Order queued.
+          headers:
+            Location:
+              description: URL to poll.
+              schema: { type: string }
+              example: /api/v1/lab-orders/7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918
+            Retry-After:
+              description: Suggested polling interval in seconds.
+              schema: { type: integer }
+              example: 2
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LabOrder' }
+              example:
+                id: 7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918
+                patientId: 6d0f8a1e-2b3c-4d4e-9f5a-6b7c8d9e0f12
+                status: pending
+                panels:
+                  - { id: 00000000-0000-0000-0000-000000000601, code: CBC, name: Complete blood count }
+                orderedBy: { id: 3f1c9a52-7d4e-4b8a-9c21-5e6f7a8b9c01, name: Sarah, surname: Chen }
+                reportCount: 0
+                createdAt: '2026-12-15T09:00:00Z'
+                startedAt: null
+                completedAt: null
+                errorMessage: null
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: An order is already open for this patient, or the patient is archived.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                orderInProgress:
+                  summary: Order already open
+                  value:
+                    type: https://evidea.example/problems/lab-order-in-progress
+                    title: A lab order is already in progress for this patient
+                    status: 409
+                    code: LAB_ORDER_IN_PROGRESS
+                    existingOrderId: 7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918
+                    requestId: 4b1d2c3e-0f9a-4e8b-a7c6-5d4e3f2a1b0c
+                patientArchived: { $ref: '#/components/examples/PatientArchivedProblem' }
+        '503':
+          description: The lab catalog has no active panels.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://evidea.example/problems/no-lab-panels
+                title: No active lab panels
+                status: 503
+                detail: Load the lab catalog first.
+                code: NO_LAB_PANELS
+                requestId: 4b1d2c3e-0f9a-4e8b-a7c6-5d4e3f2a1b0c
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /lab-orders/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Lab orders]
+      operationId: getLabOrder
+      summary: Get a lab order
+      description: |
+        `reportCount` is the number of lab reports the order delivered; it is 0 until the order is
+        `completed`. `failed` orders carry `errorMessage`.
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LabOrder' }
+              example:
+                id: 7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918
+                patientId: 6d0f8a1e-2b3c-4d4e-9f5a-6b7c8d9e0f12
+                status: processing
+                panels:
+                  - { id: 00000000-0000-0000-0000-000000000601, code: CBC, name: Complete blood count }
+                orderedBy: { id: 3f1c9a52-7d4e-4b8a-9c21-5e6f7a8b9c01, name: Sarah, surname: Chen }
+                reportCount: 0
+                createdAt: '2026-12-15T09:00:00Z'
+                startedAt: '2026-12-15T09:00:02Z'
+                completedAt: null
+                errorMessage: null
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /cases/{caseId}/prediction-runs:
     parameters:
       - $ref: '#/components/parameters/CaseId'
@@ -1177,6 +1317,12 @@ components:
       required: true
       description: Case ID.
       schema: { type: string, format: uuid }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      description: Lab order ID.
+      schema: { type: string, format: uuid }
     RunId:
       name: runId
       in: path
@@ -1448,6 +1594,7 @@ components:
             - EMAIL_ALREADY_USED
             - PATIENT_ARCHIVED
             - PREDICTION_RUN_IN_PROGRESS
+            - LAB_ORDER_IN_PROGRESS
             - INVITATION_INVALID
             - DOCTOR_NOT_INVITED
             - CANNOT_DEACTIVATE_SELF
@@ -1455,6 +1602,7 @@ components:
             - PAYLOAD_TOO_LARGE
             - UNSUPPORTED_MEDIA_TYPE
             - NO_ACTIVE_MODEL
+            - NO_LAB_PANELS
             - METHOD_NOT_ALLOWED
             - INTERNAL_ERROR
         requestId: { type: string, description: Correlation ID; quote it when reporting a problem. }
@@ -1472,6 +1620,10 @@ components:
           type: string
           format: uuid
           description: Only for `PREDICTION_RUN_IN_PROGRESS`; the open run to poll instead.
+        existingOrderId:
+          type: string
+          format: uuid
+          description: Only for `LAB_ORDER_IN_PROGRESS`; the open order to poll instead.
 
     PageMeta:
       type: object
@@ -1927,6 +2079,42 @@ components:
                     analytes:
                       type: array
                       items: { $ref: '#/components/schemas/AnalyteRef' }
+
+    LabOrderStatus:
+      type: string
+      enum: [pending, processing, completed, failed]
+      description: Moves only forward (DB trigger).
+
+    LabOrder:
+      type: object
+      required: [id, patientId, status, panels, orderedBy, reportCount, createdAt, startedAt, completedAt, errorMessage]
+      properties:
+        id: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/LabOrderStatus' }
+        panels:
+          type: array
+          items:
+            type: object
+            required: [id, code, name]
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              name: { type: string }
+        orderedBy: { $ref: '#/components/schemas/DoctorRef' }
+        reportCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: [string, 'null'], format: date-time, description: When the lab accepted the order. }
+        completedAt: { type: [string, 'null'], format: date-time }
+        errorMessage: { type: [string, 'null'], description: Set for `failed` orders. }
+
+    LabOrderList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LabOrder' }
 
     RunStatus:
       type: string

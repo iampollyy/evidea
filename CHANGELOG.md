@@ -25,6 +25,10 @@ contract version, and database migration sequence are tracked separately.
   run-error screen with retry.
 - Frontend: Playwright end-to-end test from the patient card to the diagnostic report, run on
   desktop and at 412 px in CI.
+- Lab orders: "Order Lab Tests" on the patient's Laboratory Tests tab orders every lab panel.
+  The worker simulates the laboratory: it accepts the order, then returns one report per panel
+  (with earlier archive draws for a patient without labs). Migration 0015, Lab orders API,
+  pending rows and an order status line in the UI.
 
 ### Changed
 

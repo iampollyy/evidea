@@ -48,6 +48,16 @@ docker compose exec api python -m evidea.cli create-user \
 Use the [integration tutorial](integration-tutorial.md) to create a patient, submit a case, and
 request a demo prediction.
 
+### Live demo: new patient with lab results
+
+1. Sign in as a clinician and create a patient.
+2. Open the patient's **Laboratory Tests** tab and select **Order Lab Tests**.
+3. After about ten seconds the results appear: today's draw for every panel and two earlier
+   draws from the lab archive.
+4. Select **Add New Case**; the case attaches all lab reports, and the analysis can start.
+
+`LAB_ACCEPT_SECONDS` and `LAB_TURNAROUND_SECONDS` in `.env` set how long the simulated lab takes.
+
 Stop the services with `docker compose down`. This preserves named volumes. To remove the local
 database and uploaded files as well, use `docker compose down -v`.
 
