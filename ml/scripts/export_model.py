@@ -7,10 +7,12 @@ from pathlib import Path
 
 import joblib
 
+from evidea_ml.evaluation import alert_thresholds
 from evidea_ml.lab_mapping import load_mapping
 
 NAME = "evidea-gbm"
 UNINFORMATIVE_INHERITANCE = {"Not applicable", "Unknown"}
+MIN_ALERT_ROC_AUC = 0.75
 
 
 def sql_text(value: str) -> str:
@@ -42,6 +44,7 @@ def main() -> None:
     parser.add_argument("--metrics", type=Path, default=Path("artifacts/metrics.json"))
     parser.add_argument("--selected", type=Path, default=Path("data/processed/selected_diseases.csv"))
     parser.add_argument("--out", type=Path, default=Path("artifacts/evidea_model.joblib"))
+    parser.add_argument("--min-alert-roc-auc", type=float, default=MIN_ALERT_ROC_AUC)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -95,6 +98,9 @@ def main() -> None:
             for k, v in subset["ranking_among_cases_calibrated"].items()
             if k.startswith("top_")
         },
+        **alert_thresholds(
+            report["metrics"]["validation"]["all"]["diseases"], args.min_alert_roc_auc
+        ),
     }
     activate = args.out.with_name("register_model.sql")
     activate.write_text(
@@ -103,7 +109,9 @@ def main() -> None:
         "INSERT INTO model_versions (name, version, artifact_uri, eval_metrics, trained_at, is_active)\n"
         f"VALUES ({sql_text(NAME)}, {sql_text(version)}, {sql_text(args.out.name)},\n"
         f"        {sql_text(json.dumps(metrics))}, {sql_text(trained['trained_at'])}, TRUE)\n"
-        "ON CONFLICT (version) DO UPDATE SET is_active = TRUE;\n"
+        "ON CONFLICT (version) DO UPDATE SET\n"
+        "    is_active = TRUE,\n"
+        "    eval_metrics = EXCLUDED.eval_metrics;\n"
         "\n"
         "INSERT INTO diseases (orpha_code, name, icd_code, inheritance_type, is_active) VALUES\n"
         + ",\n".join(disease_rows(args.selected, set(trained["models"])))

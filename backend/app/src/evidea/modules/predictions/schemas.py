@@ -4,7 +4,12 @@ from uuid import UUID
 
 from evidea.core.schemas import ApiModel
 from evidea.modules.doctors.schemas import DoctorRef
-from evidea.modules.predictions.models import Disease, DiseaseHypothesis, PredictionExplanation
+from evidea.modules.predictions.models import (
+    Disease,
+    DiseaseHypothesis,
+    ModelVersion,
+    PredictionExplanation,
+)
 from evidea.modules.predictions.repository import RunRow
 
 RunStatus = Literal["pending", "processing", "completed", "failed", "unsupported"]
@@ -24,18 +29,36 @@ class DiseaseOut(ApiModel):
     inheritance_type: str | None
 
 
+def alert_thresholds(model: ModelVersion) -> dict[str, float]:
+    thresholds = (model.eval_metrics or {}).get("alert_thresholds")
+    if not isinstance(thresholds, dict):
+        return {}
+    return {
+        str(code): float(value)
+        for code, value in thresholds.items()
+        if isinstance(value, int | float) and not isinstance(value, bool)
+    }
+
+
 class HypothesisOut(ApiModel):
     id: UUID
     rank: int
     score: float
+    alert_threshold: float | None
+    above_threshold: bool | None
     disease: DiseaseOut
 
     @classmethod
-    def build(cls, hypothesis: DiseaseHypothesis, disease: Disease) -> "HypothesisOut":
+    def build(
+        cls, hypothesis: DiseaseHypothesis, disease: Disease, threshold: float | None
+    ) -> "HypothesisOut":
+        score = float(hypothesis.score)
         return cls(
             id=hypothesis.id,
             rank=hypothesis.rank,
-            score=float(hypothesis.score),
+            score=score,
+            alert_threshold=threshold,
+            above_threshold=None if threshold is None else score >= threshold,
             disease=DiseaseOut.model_validate(disease),
         )
 

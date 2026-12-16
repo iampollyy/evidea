@@ -59,6 +59,8 @@ const hypotheses = [
     id: HYPOTHESIS_ID,
     rank: 1,
     score: 0.71,
+    alertThreshold: null,
+    aboveThreshold: null,
     disease: {
       id: 'disease-1',
       orphaCode: '98896',
@@ -71,6 +73,8 @@ const hypotheses = [
     id: 'h0000002-0000-4000-8000-000000000005',
     rank: 2,
     score: 0.19,
+    alertThreshold: null,
+    aboveThreshold: null,
     disease: {
       id: 'disease-2',
       orphaCode: '98895',

@@ -129,6 +129,7 @@ jobs:
             "UPDATE model_versions SET is_active = FALSE; \
             INSERT INTO model_versions (model_version_id, name, version, artifact_uri, trained_at, is_active) \
             VALUES (gen_random_uuid(), 'contract-test-stub', '0.1.0-contract', 'stub://evidea/contract-test', now(), TRUE)"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../db/seeds/lab_catalog.sql
 
           schemathesis run ../../docs/reference/openapi.yaml \
             --url http://127.0.0.1:8000/api/v1 \

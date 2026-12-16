@@ -16,6 +16,17 @@ export const DEMO_MODE_NOTICE = {
   text: 'Scores and SHAP values below come from a deterministic demonstration stub, not from the Transformer or Gradient Boosting models. LIME weights are not computed in this mode. Do not use these results for clinical decisions.',
 };
 
+export const ALERT_THRESHOLD_NOTICE = {
+  title: 'No disease reached the alert threshold.',
+  text: 'Every score is below the threshold this model was validated at, so the model does not point to any of the rare diseases it covers. The ranking below is for reference only.',
+};
+
+export const ALERT_THRESHOLD_LABELS = {
+  above: (threshold: string) => `Above alert threshold (${threshold})`,
+  below: (threshold: string) => `Below alert threshold (${threshold})`,
+  topCaption: 'Below the alert threshold',
+};
+
 export const EXPLANATION_LOAD_ERROR = 'The explanation for this hypothesis could not be loaded.';
 
 export const HYPOTHESES_DISCLAIMER =

@@ -128,6 +128,7 @@ def test_worker_completes_the_run_with_ranked_hypotheses_and_explanations(
     assert done["startedAt"] and done["completedAt"] and done["errorMessage"] is None
     hypotheses = done["hypotheses"]
     assert [h["rank"] for h in hypotheses] == [1, 2, 3, 4, 5]
+    assert {(h["alertThreshold"], h["aboveThreshold"]) for h in hypotheses} == {(None, None)}
     scores = [h["score"] for h in hypotheses]
     assert scores == sorted(scores, reverse=True)
     assert str(active_model.inactive_disease_id) not in {h["disease"]["id"] for h in hypotheses}
@@ -142,6 +143,31 @@ def test_worker_completes_the_run_with_ranked_hypotheses_and_explanations(
     assert latest["topDiseaseName"] == hypotheses[0]["disease"]["name"]
 
     assert api.post(f"/api/v1/cases/{case['id']}/prediction-runs").status_code == 202
+
+
+def test_hypotheses_are_compared_with_the_model_alert_thresholds(
+    api: TestClient,
+    clinician: Doctor,
+    active_model: ModelSetup,
+    worker: PredictionWorker,
+    owner_session: Session,
+) -> None:
+    thresholds = {f"ORPHA:{900 + n}": 0.0 if n % 2 else 1.0 for n in range(1, 7)}
+    owner_session.execute(
+        text("UPDATE model_versions SET eval_metrics = :m WHERE model_version_id = :id"),
+        {"m": json.dumps({"alert_thresholds": thresholds}), "id": active_model.model_id},
+    )
+    owner_session.commit()
+    run = request_run(api, create_case(api)["id"])
+
+    worker.process_next()
+
+    hypotheses = api.get(f"/api/v1/prediction-runs/{run['id']}").json()["hypotheses"]
+    assert hypotheses
+    for hypothesis in hypotheses:
+        threshold = thresholds.get(hypothesis["disease"]["orphaCode"])
+        assert hypothesis["alertThreshold"] == threshold
+        assert hypothesis["aboveThreshold"] == (None if threshold is None else threshold == 0.0)
 
 
 def test_run_is_unsupported_without_active_diseases(

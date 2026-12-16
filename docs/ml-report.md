@@ -249,7 +249,7 @@ Average precision should be read against the prevalence: for multiple myeloma 0.
 
 ![Confusion matrices for the six largest diseases](figures/confusion_by_disease.png)
 
-Each disease model is a binary classifier. At the threshold chosen on validation, essential thrombocythemia is found in 81% of test patients with 61% precision. For smaller diseases precision drops quickly: even a good model produces many false positives when only 0.5% of patients have the disease. This is why EVIDEA shows a ranked list with probabilities instead of yes/no answers.
+Each disease model is a binary classifier. At the threshold chosen on validation, essential thrombocythemia is found in 81% of test patients with 61% precision. For smaller diseases precision drops quickly: even a good model produces many false positives when only 0.5% of patients have the disease. This is why EVIDEA shows a ranked list with probabilities instead of yes/no answers, and uses the thresholds only to mark the hypotheses worth a closer look (section 5.6).
 
 ![Top-1 confusion matrix](figures/confusion_top1.png)
 
@@ -275,6 +275,16 @@ The training AUC is 1.0 at every size: the trees separate the training patients 
 ![Calibration curve](figures/calibration.png)
 
 Balanced class weights make raw scores far too high: patients with raw scores around 0.2 have the disease in only 12% of cases, and at the low end the raw scores are too low. After Platt calibration the points follow the diagonal, and the Brier score drops from 0.0081 to 0.0069 on the test set. The calibrated scores are probabilities for this inpatient population, where 28% have one of the diseases; in a general clinic they would overestimate the real probability.
+
+### 5.6 Alert thresholds
+
+The model always returns the five highest scores, also for a patient without any of the diseases. To tell the clinician when none of them is worth acting on, each hypothesis is compared with an alert threshold: the F1-optimal validation threshold of its disease (section 5.1). The thresholds are chosen on the out-of-fold training scores, never on the test set.
+
+A threshold is used only when the disease model separates patients reasonably well, with a validation ROC AUC of at least 0.75. This holds for 16 of the 23 diseases. The other 7 (Behçet disease, Takayasu arteritis, eosinophilic granulomatosis with polyangiitis, MALT lymphoma, granulomatosis with polyangiitis, systemic-onset juvenile idiopathic arthritis and herpes simplex virus encephalitis) have a validation ROC AUC between 0.47 and 0.72. Their F1-optimal threshold lies at about the prevalence (0.002 for Takayasu arteritis) and has a precision below 1%, so it would raise an alert for almost every patient. They still appear in the ranking but never raise an alert.
+
+As a check, the model scored 100 simulated patients whose lab values were all drawn from the reference ranges (the "healthy" outcome of the simulated lab). No disease with an alert threshold reached it. Had the 7 weak diseases kept their thresholds, Takayasu arteritis would have been flagged for 51 of them, eosinophilic granulomatosis with polyangiitis for 36 and MALT lymphoma for 2.
+
+The thresholds are stored with the model version (`model_versions.eval_metrics`), so a new model brings its own. The API returns `alertThreshold` and `aboveThreshold` with every hypothesis; when no hypothesis reaches its threshold, the report says "No disease reached the alert threshold."
 
 ## 6. Explainability
 

@@ -1,6 +1,7 @@
 import numpy as np
 
 from evidea_ml.evaluation import (
+    alert_thresholds,
     best_thresholds,
     disease_metrics,
     evaluate,
@@ -90,3 +91,17 @@ def test_evaluate_without_thresholds_skips_rare_diseases() -> None:
 
     assert list(result["diseases"]) == ["A"]
     assert "macro_f1" not in result
+
+
+def test_alert_thresholds_skip_diseases_the_model_cannot_separate() -> None:
+    diseases = {
+        "ORPHA:2": {"roc_auc": 0.9, "threshold": 0.25},
+        "ORPHA:1": {"roc_auc": 0.6, "threshold": 0.002},
+        "ORPHA:3": {"roc_auc": 0.75, "threshold": 0.1},
+    }
+
+    assert alert_thresholds(diseases, 0.75) == {
+        "alert_min_roc_auc": 0.75,
+        "alert_thresholds": {"ORPHA:2": 0.25, "ORPHA:3": 0.1},
+        "weak_signal": ["ORPHA:1"],
+    }

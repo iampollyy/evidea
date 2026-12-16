@@ -25,6 +25,10 @@ export const getTopHypothesis = (hypotheses: DiseaseHypothesis[]) =>
     null,
   );
 
+export const isBelowAlertThreshold = (hypotheses: DiseaseHypothesis[]) =>
+  hypotheses.some(({ aboveThreshold }) => aboveThreshold !== null) &&
+  hypotheses.every(({ aboveThreshold }) => aboveThreshold !== true);
+
 export const getContributionScale = (contributions: FeatureContribution[]) => {
   const maxImpact = Math.max(0, ...contributions.map(({ value }) => Math.abs(value)));
   return Math.max(0.1, Math.ceil(maxImpact * 10) / 10);
