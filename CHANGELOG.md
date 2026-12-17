@@ -40,6 +40,12 @@ contract version, and database migration sequence are tracked separately.
   picture of one of the 23 modelled diseases, following the patient's sex (giant cell arteritis
   only from age 50). A model test checks that every disease with an alert threshold ranks first
   and raises an alert for its simulated patients.
+- ML: MIMIC-IV-ED triage study. `scripts/ed_coverage.py` reports how many admissions have an ED
+  stay and triage vital signs (41% of admissions, 43% of cases, 40% of controls).
+  `scripts/triage_ablation.py` compares age/sex, age/sex + "has triage", labs, and labs + six
+  triage vital signs on out-of-fold scores with a paired bootstrap ΔAUC. Adding vital signs
+  changes macro ROC AUC by +0.001 (95% CI −0.004…+0.007), so the deployed model stays on labs,
+  age and sex. `disease_auc` and `paired_auc_delta` added to `evidea_ml.evaluation`.
 
 ### Changed
 

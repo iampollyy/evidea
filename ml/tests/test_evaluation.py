@@ -3,8 +3,10 @@ import numpy as np
 from evidea_ml.evaluation import (
     alert_thresholds,
     best_thresholds,
+    disease_auc,
     disease_metrics,
     evaluate,
+    paired_auc_delta,
     ranking,
     threshold_metrics,
     top1_confusion,
@@ -111,3 +113,22 @@ def test_f2_threshold_favours_recall() -> None:
 
     assert best_thresholds(y, scores)[0] == 0.9
     assert best_thresholds(y, scores, beta=2.0)[0] == 0.2
+
+
+def test_disease_auc_is_nan_without_both_classes() -> None:
+    y = np.array([[1, 0], [0, 0], [1, 0], [0, 0]])
+    scores = np.array([[0.9, 0.1], [0.2, 0.2], [0.8, 0.3], [0.1, 0.4]])
+    auc = disease_auc(y, scores)
+    assert auc[0] == 1.0
+    assert np.isnan(auc[1])
+
+
+def test_paired_auc_delta_is_zero_for_identical_scores_and_positive_for_better() -> None:
+    rng = np.random.default_rng(0)
+    y = (rng.random((200, 2)) < 0.3).astype(int)
+    noise = rng.random((200, 2))
+    same = paired_auc_delta(y, noise, noise, iterations=50, seed=0)
+    assert same == {"delta": 0.0, "ci_low": 0.0, "ci_high": 0.0}
+    better = paired_auc_delta(y, noise, y + noise, iterations=50, seed=0)
+    assert better["delta"] > 0.3
+    assert better["ci_low"] > 0

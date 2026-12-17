@@ -108,7 +108,12 @@ def test_lab_accepts_then_returns_results_with_archive_for_a_new_patient(
     collected = sorted({datetime.fromisoformat(r["collectedAt"]) for r in reports})
     assert collected == [started - timedelta(days=180), started - timedelta(days=60), started]
 
-    muscle = next(r for r in reports if r["panel"]["code"] == "MUSCLE")
+    muscle = next(
+        r
+        for r in reports
+        if r["panel"]["code"] == "MUSCLE"
+        and datetime.fromisoformat(r["collectedAt"]) == started - timedelta(days=180)
+    )
     values = {item["analyte"]["code"]: item["value"] for item in muscle["results"]}
     assert set(values) == {"CK", "ALT", "MYO_U"}
     assert values["MYO_U"] is False

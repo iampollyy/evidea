@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="700" viewBox="0 0 1280 700" role="img" aria-label="Браузер ходит через nginx в FastAPI API; API из модулей со слоями router, service, repository пишет в PostgreSQL; worker забирает задачи на предсказание из PostgreSQL и пишет результат обратно">
+<style>
+.box{fill:#fff;stroke:#111;stroke-width:1.5}
+.pan{fill:#f4f1ee;stroke:#111;stroke-width:2.5}
+.chip{fill:#fff;stroke:#111;stroke-width:1}
+.hot{stroke:#e8380c;stroke-width:2.5}
+.ln{stroke:#111;stroke-width:1.5;fill:none}
+.la{stroke:#e8380c;stroke-width:2.5;fill:none}
+.dash{stroke-dasharray:5 4}
+text{fill:#111;font:13px "Instrument Sans","Segoe UI",Arial,sans-serif}
+.t{font-weight:600;font-size:15px}
+.s{font-size:12px;fill:#5d5753}
+.a{fill:#e8380c;font-weight:600}
+.c{text-anchor:middle}
+.big{font:800 22px "Sofia Sans Condensed","Arial Narrow",Arial,sans-serif}
+</style>
+<rect width="1280" height="700" fill="#fff"/>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker>
+<marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff4a1c"/></marker>
+</defs>
+
+<rect class="box" x="20" y="70" width="150" height="74" rx="6"/>
+<text class="t c" x="95" y="102">Браузер</text>
+<text class="s c" x="95" y="124">врач / админ</text>
+<line class="ln" x1="170" y1="107" x2="208" y2="107" marker-end="url(#ar)"/>
+
+<rect class="box" x="210" y="70" width="150" height="74" rx="6"/>
+<text class="t c" x="285" y="102">web</text>
+<text class="s c" x="285" y="124">nginx + React</text>
+<line class="ln" x1="360" y1="107" x2="408" y2="107" marker-end="url(#ar)"/>
+<text class="s c" x="384" y="98">/api/v1</text>
+
+<rect class="pan" x="410" y="30" width="380" height="650" rx="8"/>
+<text class="big" x="426" y="64">api · FastAPI</text>
+<text class="s" x="774" y="62" text-anchor="end">uvicorn</text>
+
+<rect class="box" x="425" y="84" width="350" height="46" rx="4"/>
+<text class="c" x="600" y="112">middleware: проверка Origin · контекст · ошибки</text>
+
+<text class="s" x="425" y="158">модули</text>
+<rect class="chip" x="425" y="168" width="80" height="36" rx="4"/><text class="c" x="465" y="191">auth</text>
+<rect class="chip" x="515" y="168" width="80" height="36" rx="4"/><text class="c" x="555" y="191">doctors</text>
+<rect class="chip" x="605" y="168" width="80" height="36" rx="4"/><text class="c" x="645" y="191">patients</text>
+<rect class="chip" x="695" y="168" width="80" height="36" rx="4"/><text class="c" x="735" y="191">cases</text>
+<rect class="chip" x="425" y="214" width="80" height="36" rx="4"/><text class="c" x="465" y="237">catalog</text>
+<rect class="chip hot" x="515" y="214" width="80" height="36" rx="4"/><text class="c a" x="555" y="237">predictions</text>
+<rect class="chip" x="605" y="214" width="80" height="36" rx="4"/><text class="c" x="645" y="237">audit</text>
+<rect class="chip" x="695" y="214" width="80" height="36" rx="4"/><text class="c" x="735" y="237">health</text>
+
+<text class="s" x="425" y="284">слои внутри каждого модуля</text>
+<rect class="box" x="470" y="296" width="250" height="36" rx="4"/><text class="c" x="595" y="319"><tspan font-weight="600">router</tspan> — HTTP-эндпоинты</text>
+<line class="ln" x1="595" y1="332" x2="595" y2="347" marker-end="url(#ar)"/>
+<rect class="box" x="470" y="349" width="250" height="36" rx="4"/><text class="c" x="595" y="372"><tspan font-weight="600">service</tspan> — бизнес-логика</text>
+<line class="ln" x1="595" y1="385" x2="595" y2="400" marker-end="url(#ar)"/>
+<rect class="box" x="470" y="402" width="250" height="36" rx="4"/><text class="c" x="595" y="425"><tspan font-weight="600">repository</tspan> — запросы к БД</text>
+<line class="ln" x1="595" y1="438" x2="595" y2="453" marker-end="url(#ar)"/>
+<rect class="box" x="470" y="455" width="250" height="36" rx="4"/><text class="c" x="595" y="478"><tspan font-weight="600">models</tspan> — таблицы SQLAlchemy</text>
+
+<rect class="box" x="425" y="528" width="170" height="136" rx="4"/>
+<text class="t c" x="510" y="554">core</text>
+<text class="s c" x="510" y="578">config · db</text>
+<text class="s c" x="510" y="600">JWT в cookie</text>
+<text class="s c" x="510" y="622">argon2-пароли</text>
+<text class="s c" x="510" y="644">structlog (JSON)</text>
+
+<rect class="box" x="605" y="528" width="170" height="136" rx="4"/>
+<text class="t c" x="690" y="554">adapters</text>
+<text class="s c" x="690" y="578">email (SMTP)</text>
+<text class="s c" x="690" y="600">storage</text>
+<text class="s c" x="690" y="622">images</text>
+<text class="s c" x="690" y="644">uploads</text>
+
+<rect class="box hot" x="850" y="30" width="220" height="150" rx="6"/>
+<text class="big c" x="960" y="62" fill="#e8380c" style="fill:#e8380c">worker</text>
+<text class="s c" x="960" y="86">python -m evidea.worker</text>
+<text class="c" x="960" y="112">раз в 2 с ищет pending</text>
+<text class="c" x="960" y="134">FOR UPDATE SKIP LOCKED</text>
+<text class="c" x="960" y="156">модель → гипотезы + SHAP</text>
+
+<rect class="box" x="1100" y="62" width="160" height="86" rx="6"/>
+<text class="t c" x="1180" y="90">ml/artifacts</text>
+<text class="s c" x="1180" y="112">обученная модель</text>
+<text class="s c" x="1180" y="132">или demo-заглушка</text>
+<line class="ln" x1="1100" y1="105" x2="1072" y2="105" marker-end="url(#ar)"/>
+
+<path class="box" d="M850,285 a110,15 0 0 0 220,0 a110,15 0 0 0 -220,0 v140 a110,15 0 0 0 220,0 v-140"/>
+<text class="big c" x="960" y="336">PostgreSQL 16</text>
+<text class="s c" x="960" y="360">роль evidea_app</text>
+<text class="c a" x="960" y="386">prediction_runs = очередь</text>
+<text class="s c" x="960" y="410">system_logs (аудит)</text>
+
+<line class="la" x1="930" y1="182" x2="930" y2="268" marker-end="url(#aa)"/>
+<text class="c a" x="868" y="230" style="font-size:12px">забирает</text>
+<line class="la" x1="990" y1="268" x2="990" y2="182" marker-end="url(#aa)"/>
+<text class="c a" x="1040" y="230" style="font-size:12px">пишет итог</text>
+
+<line class="ln" x1="720" y1="420" x2="848" y2="420" marker-end="url(#ar)"/>
+<text class="s c" x="800" y="412">SQLAlchemy</text>
+
+<rect class="box" x="1100" y="300" width="160" height="100" rx="6"/>
+<text class="t c" x="1180" y="330">migrate</text>
+<text class="s c" x="1180" y="352">Alembic + SQL</text>
+<text class="s c" x="1180" y="374">запуск один раз</text>
+<line class="ln dash" x1="1100" y1="350" x2="1072" y2="350" marker-end="url(#ar)"/>
+
+<rect class="box" x="850" y="500" width="220" height="70" rx="6"/>
+<text class="t c" x="960" y="530">volume storage</text>
+<text class="s c" x="960" y="552">аватары, фото пациентов</text>
+<line class="ln" x1="775" y1="575" x2="848" y2="540" marker-end="url(#ar)"/>
+
+<rect class="box" x="850" y="600" width="220" height="70" rx="6"/>
+<text class="t c" x="960" y="630">SMTP → Mailpit</text>
+<text class="s c" x="960" y="652">письма-приглашения</text>
+<line class="ln" x1="775" y1="625" x2="848" y2="635" marker-end="url(#ar)"/>
+</svg>
