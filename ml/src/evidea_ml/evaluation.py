@@ -22,6 +22,40 @@ def disease_metrics(y: np.ndarray, scores: np.ndarray, calibrated: np.ndarray) -
     }
 
 
+def disease_auc(y: np.ndarray, scores: np.ndarray) -> np.ndarray:
+    return np.array(
+        [
+            roc_auc_score(y[:, index], scores[:, index])
+            if 0 < y[:, index].sum() < len(y)
+            else np.nan
+            for index in range(y.shape[1])
+        ]
+    )
+
+
+def paired_auc_delta(
+    y: np.ndarray,
+    baseline: np.ndarray,
+    candidate: np.ndarray,
+    *,
+    iterations: int,
+    seed: int,
+) -> dict[str, float]:
+    rng = np.random.default_rng(seed)
+    deltas = []
+    for _ in range(iterations):
+        rows = rng.integers(0, len(y), len(y))
+        difference = disease_auc(y[rows], candidate[rows]) - disease_auc(y[rows], baseline[rows])
+        deltas.append(np.nanmean(difference))
+    observed = np.nanmean(disease_auc(y, candidate) - disease_auc(y, baseline))
+    low, high = np.percentile(deltas, [2.5, 97.5])
+    return {
+        "delta": round(float(observed), 4),
+        "ci_low": round(float(low), 4),
+        "ci_high": round(float(high), 4),
+    }
+
+
 def ranking(scores: np.ndarray, truth: Sequence[set[int]], rows: np.ndarray) -> dict[str, float]:
     ranks = []
     for row in rows:
