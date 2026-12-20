@@ -92,5 +92,5 @@ stores model metadata and uses the configured artifact location rather than stor
 in the operational database.
 
 See the [data dictionary](../backend/docs/docs_db/data-dictionary.md) for database layers and table
-details, the [ER diagram](../backend/docs/diagrams/EHR_Polina_Trybialustava.jpg) for relationships,
+details, the [ER diagram](../backend/docs/diagrams/er-diagram.svg) for relationships,
 and [database versioning](../backend/docs/docs_db/versioning.md) for migration rules.
